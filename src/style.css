@@ -1,0 +1,702 @@
+/* Sally — one column, nothing else. */
+
+:root {
+  --font: "Inter Variable", system-ui, sans-serif;
+  --ui: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --weight: 480;
+  --size: 18px;
+  --measure: 56ch;
+  --leading: 1.75;
+  --fade-h: 96px;
+
+  /* Neutral: white paper, black ink, greys for everything else. */
+  --bg: #ffffff;
+  --raised: #ffffff;
+  --fg: #141414;
+  --muted: #8f8f8f;
+  --dim: rgba(20, 20, 20, 0.22);
+  --faint: #efefef;
+  --line: #e7e7e7;
+  --caret: #141414;
+  --sel: rgba(0, 0, 0, 0.09);
+  --match: rgba(0, 0, 0, 0.08);
+  --match-on: rgba(0, 0, 0, 0.2);
+  --thumb: rgba(0, 0, 0, 0.22);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --raised: #161616;
+  --fg: #e8e8e8;
+  --muted: #7a7a7a;
+  --dim: rgba(232, 232, 232, 0.2);
+  --faint: #1f1f1f;
+  --line: #262626;
+  --caret: #e8e8e8;
+  --sel: rgba(255, 255, 255, 0.14);
+  --match: rgba(255, 255, 255, 0.1);
+  --match-on: rgba(255, 255, 255, 0.26);
+  --thumb: rgba(255, 255, 255, 0.22);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* Background → transparent in eased steps, so the fade has no visible edge
+   (same curve as the hvdrien.com navbar, without the blur). */
+:root {
+  --fade:
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 98.7%, transparent) 8.1%,
+    color-mix(in srgb, var(--bg) 95.1%, transparent) 15.5%,
+    color-mix(in srgb, var(--bg) 89.6%, transparent) 22.5%,
+    color-mix(in srgb, var(--bg) 82.5%, transparent) 29%,
+    color-mix(in srgb, var(--bg) 74.1%, transparent) 35.3%,
+    color-mix(in srgb, var(--bg) 64.8%, transparent) 41.2%,
+    color-mix(in srgb, var(--bg) 55%, transparent) 47.1%,
+    color-mix(in srgb, var(--bg) 45%, transparent) 52.9%,
+    color-mix(in srgb, var(--bg) 35.2%, transparent) 58.8%,
+    color-mix(in srgb, var(--bg) 25.9%, transparent) 64.7%,
+    color-mix(in srgb, var(--bg) 17.5%, transparent) 71%,
+    color-mix(in srgb, var(--bg) 10.4%, transparent) 77.5%,
+    color-mix(in srgb, var(--bg) 4.9%, transparent) 84.5%,
+    color-mix(in srgb, var(--bg) 1.3%, transparent) 91.9%,
+    transparent 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The theme change fades the background colour itself, so everything painted
+   with it (the page and the top fade) changes at the same pace. */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+:root {
+  transition: --bg 0.3s ease;
+}
+body.moving,
+body.moving * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- editor */
+
+#editor {
+  position: fixed;
+  inset: 0;
+}
+
+#editor .cm-editor {
+  height: 100%;
+  background: transparent;
+  color: var(--fg);
+}
+
+#editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+#editor .cm-scroller {
+  font-family: var(--font);
+  font-size: var(--size);
+  font-weight: var(--weight);
+  font-optical-sizing: auto;
+  line-height: var(--leading);
+  font-feature-settings: "kern", "liga";
+  scrollbar-width: none; /* our own scrollbar lives in scrollbar.ts */
+}
+#editor .cm-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+#editor .cm-content {
+  flex: 0 0 auto;
+  width: min(var(--measure), calc(100vw - 120px));
+  margin: 0 auto;
+  padding: 18vh 0 42vh;
+  caret-color: var(--caret);
+  transition: color 0.25s ease;
+}
+
+.sally-typewriter #editor .cm-content {
+  padding: 45vh 0 55vh;
+}
+
+#editor .cm-line {
+  padding: 0;
+}
+
+#editor .cm-placeholder {
+  color: var(--muted);
+}
+
+#editor .cm-cursor,
+#editor .cm-dropCursor {
+  border-left: 2px solid var(--caret);
+  margin-left: -1px;
+}
+
+#editor .cm-selectionBackground,
+#editor .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--sel) !important;
+}
+
+/* markup */
+.cm-em {
+  font-style: italic;
+}
+.cm-strong {
+  font-weight: 680;
+}
+.cm-mk {
+  color: var(--muted);
+}
+
+.cm-h {
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.cm-h1 {
+  font-size: 1.5em;
+}
+.cm-h2 {
+  font-size: 1.2em;
+}
+.cm-h3 {
+  font-size: 1.05em;
+}
+/* Shown only while the caret is on the title, hanging in the left margin. */
+.cm-hmark {
+  display: inline-block;
+  width: 2.6em;
+  margin-left: -2.6em;
+  padding-right: 0.6em;
+  text-align: right;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.6em;
+  opacity: 0.6;
+  white-space: pre;
+}
+
+.cm-scene {
+  text-align: center;
+  color: var(--muted);
+}
+.cm-scene-glyph {
+  display: inline-block;
+  padding: 0.5em 0 0.2em;
+  white-space: pre;
+  letter-spacing: 0.15em;
+}
+
+/* focus mode */
+.sally-focus #editor .cm-content,
+.sally-focus #editor .cm-content .cm-mk,
+.sally-focus #editor .cm-content .cm-hmark,
+.sally-focus #editor .cm-content .cm-scene {
+  color: var(--dim);
+}
+.sally-focus #editor .cm-lit,
+.sally-focus #editor .cm-lit .cm-em,
+.sally-focus #editor .cm-lit .cm-strong {
+  color: var(--fg);
+}
+
+/* search: a small card at the bottom, centred (see search.ts) */
+#editor .cm-panels {
+  background: transparent;
+  border: none;
+  color: var(--fg);
+}
+.sally-search-host {
+  height: 0;
+}
+.sally-search {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 20;
+  width: min(440px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font: 13px var(--ui);
+  animation: card-in 0.16s ease-out;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.sally-search .row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 4px 0 8px;
+}
+.sally-search .row + .row {
+  border-top: 1px solid var(--line);
+}
+.sally-search .lead {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sally-search .field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.sally-search .field::placeholder {
+  color: var(--muted);
+}
+.sally-search .count {
+  padding: 0 6px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sally-search.none .count {
+  color: var(--fg);
+}
+.sally-search button {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 8px;
+  background: none;
+  border: none;
+  border-radius: 7px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sally-search button.nav {
+  padding: 0;
+}
+.sally-search button .icon {
+  width: 14px;
+  height: 14px;
+}
+.sally-search button:hover {
+  background: var(--faint);
+  color: var(--fg);
+}
+body.searching #toast {
+  bottom: 112px;
+}
+#editor .cm-searchMatch {
+  background: var(--match);
+  border-radius: 2px;
+}
+#editor .cm-searchMatch-selected {
+  background: var(--match-on);
+}
+
+/* ---------------------------------------------------------------- chrome */
+
+/* The page fades out under the top edge. Always there, even while typing. */
+#topfade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--fade-h);
+  z-index: 9;
+  background: linear-gradient(to bottom, var(--fade));
+  pointer-events: none;
+}
+
+#bar,
+#status,
+#outline {
+  transition: opacity 0.4s ease;
+}
+
+body.typing #bar,
+body.typing #status,
+body.typing #outline,
+body.typing #scrollbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.typing,
+body.typing * {
+  cursor: none !important;
+}
+
+#bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 38px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+
+.bar-side {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+.bar-side.right {
+  justify-content: flex-end;
+}
+
+#title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  max-width: 50vw;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  font: 13px var(--ui);
+  color: var(--muted);
+  cursor: pointer;
+}
+#title:hover,
+#title.open {
+  background: var(--faint);
+  color: var(--fg);
+}
+#title-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#title .chev .icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0.8;
+}
+
+.win {
+  width: 46px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.win svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.win:hover {
+  background: var(--faint);
+  color: var(--fg);
+}
+.win.close:hover {
+  background: #d93a2b;
+  color: #fff;
+}
+
+/* file menu */
+#menu {
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: 320px;
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 6px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font: 13px var(--ui);
+  animation: pop 0.14s ease-out;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+#menu .item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+#menu .item:hover {
+  background: var(--faint);
+}
+#menu .lead {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+#menu .lead.check {
+  color: var(--fg);
+}
+#menu .item:hover .lead {
+  color: var(--fg);
+}
+#menu .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#menu .sub,
+#menu .kbd {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+#menu .sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--line);
+}
+#menu .heading {
+  padding: 6px 10px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* chapter outline */
+#outline {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  padding: 16px 18px;
+}
+#outline[hidden] {
+  display: none;
+}
+#ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 70vh;
+  overflow: hidden;
+  transition: opacity 0.2s;
+}
+.tick {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+  opacity: 0.45;
+  transition: width 0.2s, opacity 0.2s;
+}
+.tick.l2 {
+  width: 8px;
+}
+.tick.on {
+  width: 20px;
+  opacity: 1;
+  background: var(--fg);
+}
+#toc {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  min-width: 220px;
+  max-width: 320px;
+  max-height: 72vh;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 8px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-8px, -50%);
+  transition: opacity 0.18s, transform 0.18s;
+}
+#outline:hover #toc {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+#outline:hover #ticks {
+  opacity: 0;
+}
+#toc button {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  font: 13.5px var(--ui);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#toc button.l2 {
+  padding-left: 22px;
+  font-size: 12.5px;
+}
+#toc button:hover {
+  background: var(--faint);
+  color: var(--fg);
+}
+#toc button.on {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* scrollbar (see scrollbar.ts) */
+#scrollbar {
+  /* Over the fade, not under it; clear of the window buttons above and the
+     word count below, by the same margin. */
+  position: fixed;
+  top: 40px;
+  right: 3px;
+  bottom: 40px;
+  width: 12px;
+  z-index: 11;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+#scrollbar.visible,
+#scrollbar:hover,
+#scrollbar.dragging {
+  opacity: 1;
+}
+#scrollbar[hidden] {
+  display: none;
+}
+#scrollbar .thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--thumb);
+  transition: width 0.15s ease, background-color 0.15s ease;
+  cursor: default;
+}
+#scrollbar:hover .thumb,
+#scrollbar.dragging .thumb {
+  width: 7px;
+  background: var(--muted);
+}
+
+/* status line */
+#status {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 22px;
+  font: 12px var(--ui);
+  color: var(--muted);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* toast */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 42px;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 12.5px var(--ui);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: toast 0.18s ease-out;
+}
+#toast[hidden] {
+  display: none;
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+#bar button:focus,
+#menu button:focus,
+#toc button:focus {
+  outline: none;
+}

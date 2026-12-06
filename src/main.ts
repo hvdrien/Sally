@@ -1,0 +1,632 @@
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/inter/wght-italic.css";
+import "@fontsource/libertinus-serif/400.css";
+import "@fontsource/libertinus-serif/400-italic.css";
+import "@fontsource/libertinus-serif/600.css";
+import "@fontsource/ia-writer-mono/400.css";
+import "@fontsource/ia-writer-mono/400-italic.css";
+import "@fontsource/ia-writer-mono/700.css";
+import "./style.css";
+
+import { Compartment, EditorState, Prec } from "@codemirror/state";
+import { drawSelection, EditorView, keymap, placeholder } from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { listen } from "@tauri-apps/api/event";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+
+import {
+  forgetRecent,
+  pushRecent,
+  recentFiles,
+  saveCursor,
+  savedCursor,
+  saveSettings,
+  settings,
+  FONTS,
+  SIZES,
+  WIDTHS,
+} from "./settings";
+import { icon, IconName } from "./icons";
+import { customScrollbar } from "./scrollbar";
+import { rightDragMovesWindow } from "./windrag";
+import { Heading, headings, markup, toggleItalic } from "./markup";
+import { focusSentence } from "./focus";
+import { centerCaret, typewriter } from "./typewriter";
+import { soundForKey, soundForKeyUp, warmSounds } from "./sounds";
+import { elfFilter, internal } from "./elf";
+import { typography } from "./typography";
+import { t, translatePage } from "./i18n";
+import { closeSearch, openFind, openReplace, searchExtension, searchPanelOpen } from "./search";
+
+const win = getCurrentWindow();
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// ============================================================ small helpers
+
+let toastTimer = 0;
+function toast(text: string, ms = 1600) {
+  const box = $("toast");
+  box.textContent = text;
+  box.hidden = false;
+  // restart the little entrance animation
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (box.hidden = true), ms);
+}
+
+const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
+const stem = (p: string) => fileName(p).replace(/\.(md|markdown|txt)$/i, "");
+const dirOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")));
+const WORD_RE = /[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu;
+const countWords = (s: string) => s.match(WORD_RE)?.length ?? 0;
+
+// ============================================================ editor
+
+const focusC = new Compartment();
+const elfC = new Compartment();
+
+let lastElfToast = 0;
+function elfBlocked() {
+  const now = Date.now();
+  if (now - lastElfToast > 2500) {
+    toast(t.elfBlocked);
+    lastElfToast = now;
+  }
+}
+
+const appKeys = Prec.high(
+  keymap.of([
+    { key: "Mod-i", run: toggleItalic, preventDefault: true },
+  ]),
+);
+
+function extensions() {
+  return [
+    history(),
+    drawSelection(),
+    EditorView.lineWrapping,
+    EditorState.allowMultipleSelections.of(false),
+    placeholder(t.placeholder),
+    EditorView.contentAttributes.of({
+      spellcheck: "false",
+      autocorrect: "off",
+      autocapitalize: "off",
+      "aria-label": t.text,
+    }),
+    markup,
+    focusC.of(settings.focus ? focusSentence : []),
+    typewriter(() => settings.typewriter),
+    elfC.of(settings.elf ? elfFilter(elfBlocked) : []),
+    typography,
+    searchExtension,
+    appKeys,
+    keymap.of([...historyKeymap, ...defaultKeymap]),
+    EditorView.updateListener.of((u) => {
+      if (u.docChanged) {
+        scheduleSave();
+        scheduleStats();
+      }
+      if (u.selectionSet || u.docChanged) {
+        scheduleCursorSave();
+        updateCurrentChapter();
+      }
+    }),
+    EditorView.domEventHandlers({
+      keydown(e) {
+        if (settings.sounds) soundForKey(e);
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d/.test(e.key)) startTyping();
+        return false;
+      },
+      keyup(e) {
+        if (settings.sounds) soundForKeyUp(e);
+        return false;
+      },
+    }),
+  ];
+}
+
+const view = new EditorView({
+  parent: $("editor"),
+  state: EditorState.create({ doc: "", extensions: extensions() }),
+});
+
+if (import.meta.env.DEV) (window as unknown as { sally: unknown }).sally = { view, EditorView };
+
+// ============================================================ files
+
+let current = ""; // full path of the open file
+let eol = "\n"; // keep the file's own line endings
+let lastSaved = ""; // what is on disk, as far as we know
+let lastBackup = "";
+let saveTimer = 0;
+let saving: Promise<void> = Promise.resolve();
+
+const docText = () => view.state.doc.sliceString(0, undefined, eol);
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => void save(), 700);
+}
+
+function save(): Promise<void> {
+  clearTimeout(saveTimer);
+  saving = saving.then(async () => {
+    if (!current) return;
+    const text = docText();
+    if (text === lastSaved) return;
+    try {
+      await invoke("write_text", { path: current, content: text });
+      lastSaved = text;
+    } catch (e) {
+      toast(t.cantSave(e), 5000);
+    }
+  });
+  return saving;
+}
+
+async function backupNow() {
+  if (!current) return;
+  const text = docText();
+  if (text === lastBackup) return;
+  try {
+    await invoke("backup", { path: current, content: text });
+    lastBackup = text;
+  } catch {
+    /* a failed backup must never get in the way of writing */
+  }
+}
+setInterval(() => void backupNow(), 10 * 60 * 1000);
+
+async function load(path: string) {
+  await save();
+  await backupNow();
+  const raw = await invoke<string>("read_text", { path });
+  eol = raw.includes("\r\n") ? "\r\n" : "\n";
+  current = path;
+  lastSaved = raw;
+  lastBackup = raw;
+
+  const doc = raw.replace(/\r\n/g, "\n");
+  const pos = savedCursor(path);
+  const anchor = pos >= 0 && pos <= doc.length ? pos : doc.length;
+  view.setState(EditorState.create({ doc, selection: { anchor }, extensions: extensions() }));
+
+  pushRecent(path);
+  $("title-name").textContent = stem(path);
+  void win.setTitle(`${stem(path)} — Sally`);
+  lastHeadings = "";
+  refreshStats();
+  void backupNow();
+  view.focus();
+  centerCaret(view, false);
+}
+
+async function openPath(path: string) {
+  if (path === current) return;
+  if (!(await invoke<boolean>("file_exists", { path }))) {
+    forgetRecent(path);
+    toast(t.gone);
+    return;
+  }
+  try {
+    await load(path);
+  } catch (e) {
+    toast(t.cantOpen(e), 5000);
+  }
+}
+
+const FILTERS = [{ name: t.textFiles, extensions: ["md", "markdown", "txt"] }];
+const withExt = (p: string) => (/\.(md|markdown|txt)$/i.test(p) ? p : p + ".md");
+
+async function openFile() {
+  closeMenu();
+  const picked = await openDialog({ multiple: false, directory: false, filters: FILTERS, defaultPath: dirOf(current) });
+  if (typeof picked === "string") await openPath(picked);
+}
+
+async function newFile() {
+  closeMenu();
+  const picked = await saveDialog({ filters: FILTERS, defaultPath: `${dirOf(current)}\\${t.untitled}.md` });
+  if (!picked) return;
+  const path = withExt(picked);
+  // Never blank an existing file: if it exists, just open it.
+  if (!(await invoke<boolean>("file_exists", { path }))) await invoke("write_text", { path, content: "" });
+  await openPath(path);
+}
+
+// Someone (Obsidian?) changed the file while Sally was in the background.
+window.addEventListener("focus", async () => {
+  if (!current) return;
+  await saving;
+  let disk: string;
+  try {
+    disk = await invoke<string>("read_text", { path: current });
+  } catch {
+    return; // missing: the next save will recreate it
+  }
+  if (disk === lastSaved) return;
+  if (docText() === lastSaved) {
+    const doc = disk.replace(/\r\n/g, "\n");
+    const head = Math.min(view.state.selection.main.head, doc.length);
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: doc },
+      selection: { anchor: head },
+      annotations: internal.of(true),
+    });
+    lastSaved = disk;
+    toast(t.reloaded);
+  } else {
+    await invoke("backup", { path: current, content: disk }).catch(() => {});
+    lastSaved = disk;
+    await save();
+    toast(t.conflict, 5000);
+  }
+});
+
+let cursorTimer = 0;
+function scheduleCursorSave() {
+  clearTimeout(cursorTimer);
+  cursorTimer = window.setTimeout(() => current && saveCursor(current, view.state.selection.main.head), 400);
+}
+
+// ============================================================ outline & stats
+
+let outline: Heading[] = [];
+let lastHeadings = "";
+let statsTimer = 0;
+
+function scheduleStats() {
+  clearTimeout(statsTimer);
+  statsTimer = window.setTimeout(refreshStats, 300);
+}
+
+function refreshStats() {
+  const words = countWords(view.state.doc.toString());
+  $("count").textContent = t.words(words);
+
+  outline = headings(view.state);
+  const key = JSON.stringify(outline.map((h) => [h.level, h.text]));
+  if (key !== lastHeadings) {
+    lastHeadings = key;
+    renderOutline();
+  }
+  updateCurrentChapter();
+}
+
+function renderOutline() {
+  const nav = $("outline");
+  nav.hidden = outline.length === 0;
+  const ticks = $("ticks");
+  const toc = $("toc");
+  ticks.replaceChildren();
+  toc.replaceChildren();
+  outline.forEach((h, i) => {
+    const tick = document.createElement("div");
+    tick.className = `tick l${h.level}`;
+    ticks.appendChild(tick);
+    const b = document.createElement("button");
+    b.className = `l${h.level}`;
+    b.textContent = h.text || t.untitled;
+    b.onclick = () => goToHeading(i);
+    toc.appendChild(b);
+  });
+  currentChapter = -2;
+}
+
+let currentChapter = -2;
+function updateCurrentChapter() {
+  const head = view.state.selection.main.head;
+  let idx = -1;
+  for (let i = 0; i < outline.length && outline[i].pos <= head; i++) idx = i;
+  if (idx === currentChapter) return;
+  currentChapter = idx;
+  const ticks = $("ticks").children;
+  const items = $("toc").children;
+  for (let i = 0; i < ticks.length; i++) {
+    ticks[i].classList.toggle("on", i === idx);
+    items[i].classList.toggle("on", i === idx);
+  }
+}
+
+function goToHeading(i: number) {
+  const h = outline[i];
+  if (!h) return;
+  const line = view.state.doc.lineAt(h.pos);
+  view.dispatch({
+    selection: { anchor: line.to },
+    effects: settings.typewriter ? [] : EditorView.scrollIntoView(line.from, { y: "start", yMargin: 120 }),
+  });
+  if (settings.typewriter) centerCaret(view);
+  view.focus();
+}
+
+// ============================================================ settings
+
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+
+function applyTheme() {
+  const t = settings.theme === "system" ? (darkQuery.matches ? "dark" : "light") : settings.theme;
+  document.documentElement.dataset.theme = t;
+  void win.setTheme(settings.theme === "system" ? null : t).catch(() => {});
+  applyLayout();
+}
+darkQuery.addEventListener("change", applyTheme);
+
+function applyLayout() {
+  const root = document.documentElement.style;
+  const font = FONTS[settings.font] ?? FONTS[0];
+  root.setProperty("--size", `${Math.round(SIZES[settings.size] * font.scale)}px`);
+  const dark = document.documentElement.dataset.theme === "dark";
+  root.setProperty("--font", font.family);
+  root.setProperty("--weight", String(font.weight[dark ? 1 : 0]));
+  root.setProperty("--measure", `${Math.round(WIDTHS[settings.width] * font.ch)}ch`);
+  document.body.classList.toggle("sally-focus", settings.focus);
+  document.body.classList.toggle("sally-typewriter", settings.typewriter);
+  view.requestMeasure();
+  if (settings.typewriter) centerCaret(view);
+}
+
+function change(fn: () => void) {
+  fn();
+  saveSettings();
+  applyLayout();
+}
+
+const actions = {
+  sizeUp: () => change(() => (settings.size = Math.min(SIZES.length - 1, settings.size + 1))),
+  sizeDown: () => change(() => (settings.size = Math.max(0, settings.size - 1))),
+  sizeReset: () => change(() => (settings.size = 1)),
+  sizeCycle: () => change(() => (settings.size = (settings.size + 1) % SIZES.length)),
+  font: () => change(() => (settings.font = (settings.font + 1) % FONTS.length)),
+  width: () => change(() => (settings.width = (settings.width + 1) % WIDTHS.length)),
+  theme: () => {
+    const order = ["system", "light", "dark"] as const;
+    settings.theme = order[(order.indexOf(settings.theme) + 1) % order.length];
+    saveSettings();
+    applyTheme();
+  },
+  focus: () => {
+    settings.focus = !settings.focus;
+    view.dispatch({ effects: focusC.reconfigure(settings.focus ? focusSentence : []) });
+    change(() => {});
+  },
+  typewriter: () =>
+    change(() => (settings.typewriter = !settings.typewriter)),
+  sounds: () =>
+    change(() => {
+      settings.sounds = !settings.sounds;
+      if (settings.sounds) void warmSounds();
+    }),
+  elf: () => {
+    settings.elf = !settings.elf;
+    view.dispatch({ effects: elfC.reconfigure(settings.elf ? elfFilter(elfBlocked) : []) });
+    change(() => {});
+  },
+  fullscreen: async () => {
+    const fs = await win.isFullscreen();
+    await win.setFullscreen(!fs);
+  },
+  saveNow: async () => {
+    await save();
+  },
+};
+
+// App shortcuts work wherever the focus is.
+window.addEventListener(
+  "keydown",
+  (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    let run: (() => unknown) | null = null;
+    if (mod && !e.altKey) {
+      switch (e.key.toLowerCase()) {
+        case "n": run = newFile; break;
+        case "o": run = openFile; break;
+        case "s": run = actions.saveNow; break;
+        case "=": case "+": run = actions.sizeUp; break;
+        case "-": case "_": run = actions.sizeDown; break;
+        case "f": run = () => openFind(view); break;
+        case "h": run = () => openReplace(view); break;
+        case "0": case "à": run = actions.sizeReset; break;
+        case "l": run = actions.width; break;
+        case "t": run = actions.theme; break;
+        case "r": case "p": case "g": case "j": case "u": run = () => {}; break; // swallow browser shortcuts
+      }
+    } else if (!e.altKey) {
+      switch (e.key) {
+        case "F6": run = actions.focus; break;
+        case "F7": run = actions.typewriter; break;
+        case "F8": run = actions.sounds; break;
+        case "F9": run = actions.elf; break;
+        case "F11": run = actions.fullscreen; break;
+        case "F5": case "F3": case "F12": run = () => {}; break;
+        case "Escape":
+          if (!$("menu").hidden) run = closeMenu;
+          else if (searchPanelOpen(view.state)) run = () => closeSearch(view);
+          break;
+      }
+    }
+    if (run) {
+      e.preventDefault();
+      e.stopPropagation();
+      void run();
+    }
+  },
+  true,
+);
+
+// ============================================================ chrome: hide while typing
+
+function startTyping() {
+  if (!document.body.classList.contains("typing")) document.body.classList.add("typing");
+}
+let lastMouse = { x: -1, y: -1 };
+window.addEventListener("mousemove", (e) => {
+  // ignore tiny jitters so a resting hand doesn't bring the interface back
+  if (Math.abs(e.screenX - lastMouse.x) + Math.abs(e.screenY - lastMouse.y) < 4) return;
+  lastMouse = { x: e.screenX, y: e.screenY };
+  document.body.classList.remove("typing");
+});
+
+// ============================================================ title bar & menu
+
+$("win-min").onclick = () => void win.minimize();
+$("win-max").onclick = () => void win.toggleMaximize();
+$("win-close").onclick = () => void win.close();
+
+function closeMenu() {
+  if ($("menu").hidden) return;
+  $("menu").hidden = true;
+  $("title").classList.remove("open");
+  view.focus();
+}
+
+function menuItem(
+  label: string,
+  opts: { icon?: IconName; kbd?: string; sub?: string; check?: boolean; run: () => unknown },
+) {
+  const b = document.createElement("button");
+  b.className = "item";
+  b.type = "button";
+  const lead = document.createElement("span");
+  lead.className = opts.check !== undefined ? "lead check" : "lead";
+  const name = opts.check !== undefined ? (opts.check ? "check" : null) : opts.icon;
+  if (name) lead.innerHTML = icon(name);
+  const l = document.createElement("span");
+  l.className = "label";
+  l.textContent = label;
+  if (opts.sub) {
+    const s = document.createElement("span");
+    s.className = "sub";
+    s.textContent = `  ${opts.sub}`;
+    l.appendChild(s);
+  }
+  b.append(lead, l);
+  if (opts.kbd) {
+    const k = document.createElement("span");
+    k.className = "kbd";
+    k.textContent = opts.kbd;
+    b.appendChild(k);
+  }
+  b.onclick = () => {
+    void opts.run();
+  };
+  return b;
+}
+
+function sep() {
+  const d = document.createElement("div");
+  d.className = "sep";
+  return d;
+}
+
+const THEME_ICON = { system: "computer", light: "sun", dark: "moon" } as const;
+
+async function openMenu() {
+  const menu = $("menu");
+  const keepOpen = (fn: () => unknown) => async () => {
+    await fn();
+    void openMenu();
+  };
+  const items: HTMLElement[] = [
+    menuItem(t.newFile, { icon: "file", kbd: "Ctrl+N", run: newFile }),
+    menuItem(t.open, { icon: "file-open", kbd: "Ctrl+O", run: openFile }),
+  ];
+  const recents = recentFiles().filter((p) => p !== current).slice(0, 5);
+  if (recents.length) {
+    items.push(sep());
+    const h = document.createElement("div");
+    h.className = "heading";
+    h.textContent = t.recent;
+    items.push(h);
+    for (const p of recents)
+      items.push(
+        menuItem(stem(p), {
+          sub: fileName(dirOf(p)),
+          run: () => {
+            closeMenu();
+            return openPath(p);
+          },
+        }),
+      );
+  }
+  items.push(
+    sep(),
+    menuItem(t.focus, { kbd: "F6", check: settings.focus, run: keepOpen(actions.focus) }),
+    menuItem(t.typewriter, { kbd: "F7", check: settings.typewriter, run: keepOpen(actions.typewriter) }),
+    menuItem(t.sounds, { kbd: "F8", check: settings.sounds, run: keepOpen(actions.sounds) }),
+    menuItem(t.elf, { kbd: "F9", check: settings.elf, run: keepOpen(actions.elf) }),
+    sep(),
+    menuItem(t.themes[settings.theme], { icon: THEME_ICON[settings.theme], kbd: "Ctrl+T", run: keepOpen(actions.theme) }),
+    menuItem(t.fonts[settings.font], { icon: "font-family", run: keepOpen(actions.font) }),
+    menuItem(t.sizes[settings.size], { icon: "font-size", kbd: "Ctrl+ / Ctrl−", run: keepOpen(actions.sizeCycle) }),
+    menuItem(t.widths[settings.width], { icon: "expand-width", kbd: "Ctrl+L", run: keepOpen(actions.width) }),
+  );
+  menu.replaceChildren(...items);
+  menu.hidden = false;
+  $("title").classList.add("open");
+}
+
+$("title").onclick = (e) => {
+  e.stopPropagation();
+  if ($("menu").hidden) void openMenu();
+  else closeMenu();
+};
+document.addEventListener("mousedown", (e) => {
+  const menu = $("menu");
+  if (!menu.hidden && !menu.contains(e.target as Node) && !$("title").contains(e.target as Node)) closeMenu();
+});
+
+// ============================================================ drag & drop, closing
+
+void getCurrentWebview().onDragDropEvent((e) => {
+  if (e.payload.type === "drop" && e.payload.paths.length) void openPath(e.payload.paths[0]);
+});
+
+// A file opened (double-click, "Open with") while Sally was already running.
+void listen<string>("open-file", (e) => void openPath(e.payload));
+
+void win.onCloseRequested(async () => {
+  await save();
+  await backupNow();
+  if (current) saveCursor(current, view.state.selection.main.head);
+});
+
+window.addEventListener("contextmenu", (e) => {
+  // Keep the native menu for text editing only.
+  if (!(e.target as HTMLElement).closest(".cm-content, input")) e.preventDefault();
+});
+
+// ============================================================ the rest of the chrome
+
+translatePage();
+$("chev").innerHTML = icon("chevron-down");
+customScrollbar(view.scrollDOM, view.contentDOM);
+rightDragMovesWindow();
+
+// ============================================================ start
+
+async function start() {
+  applyTheme();
+  applyLayout();
+  if (settings.sounds) void warmSounds();
+  try {
+    const launched = await invoke<string | null>("launch_file");
+    let path = launched ?? recentFiles()[0];
+    if (!path || !(await invoke<boolean>("file_exists", { path }))) path = await invoke<string>("default_file", { name: t.untitled });
+    await load(path);
+  } catch (e) {
+    toast(t.startError(e), 6000);
+  } finally {
+    await win.show();
+    await win.setFocus();
+    view.focus();
+    centerCaret(view, false);
+  }
+}
+
+void start();

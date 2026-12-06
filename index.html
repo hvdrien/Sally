@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sally</title>
+    <script>
+      // Apply the theme before anything paints, so there is never a white flash.
+      try {
+        var s = JSON.parse(localStorage.getItem("sally.settings") || "{}");
+        var t = s.theme || "system";
+        if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <script type="module" src="/src/boot.ts"></script>
+  </head>
+  <body>
+    <header id="bar" data-tauri-drag-region>
+      <div class="bar-side" data-tauri-drag-region></div>
+      <button id="title" type="button" title="Fichier"><span id="title-name">Sally</span><span class="chev" id="chev"></span></button>
+      <div class="bar-side right" data-tauri-drag-region>
+        <button class="win" id="win-min" type="button" aria-label="Réduire">
+          <svg viewBox="0 0 10 10"><path d="M1 5h8" /></svg>
+        </button>
+        <button class="win" id="win-max" type="button" aria-label="Agrandir">
+          <svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" /></svg>
+        </button>
+        <button class="win close" id="win-close" type="button" aria-label="Fermer">
+          <svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="topfade"></div>
+    <div id="menu" hidden></div>
+
+    <nav id="outline" aria-label="Chapitres">
+      <div id="ticks"></div>
+      <div id="toc"></div>
+    </nav>
+
+    <main id="editor"></main>
+
+    <footer id="status">
+      <span></span>
+      <span id="count"></span>
+    </footer>
+
+    <div id="toast" hidden></div>
+  </body>
+</html>
