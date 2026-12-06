@@ -25,7 +25,7 @@ Sally parle la langue de ton ordinateur (français ou anglais) et se rouvre à l
 
 **Clic droit maintenu + glisser** n'importe où : déplace la fenêtre.
 
-Tout le reste (police sans serif, serif ou mono, récents…) est dans le petit menu qui s'ouvre en cliquant sur le nom du fichier, en haut. Pour renommer un fichier, fais-le dans l'explorateur : Sally ne s'occupe que d'écrire.
+Tout le reste (police, taille, largeur, thème) est dans le petit menu qui s'ouvre en cliquant sur le nom du fichier, en haut. Pour renommer un fichier, fais-le dans l'explorateur : Sally ne s'occupe que d'écrire.
 
 ## Écrire
 

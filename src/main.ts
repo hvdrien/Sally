@@ -487,7 +487,7 @@ function closeMenu() {
 
 function menuItem(
   label: string,
-  opts: { icon?: IconName; kbd?: string; sub?: string; check?: boolean; run: () => unknown },
+  opts: { icon?: IconName; kbd?: string; check?: boolean; run: () => unknown },
 ) {
   const b = document.createElement("button");
   b.className = "item";
@@ -499,12 +499,6 @@ function menuItem(
   const l = document.createElement("span");
   l.className = "label";
   l.textContent = label;
-  if (opts.sub) {
-    const s = document.createElement("span");
-    s.className = "sub";
-    s.textContent = `  ${opts.sub}`;
-    l.appendChild(s);
-  }
   b.append(lead, l);
   if (opts.kbd) {
     const k = document.createElement("span");
@@ -532,29 +526,9 @@ async function openMenu() {
     await fn();
     void openMenu();
   };
-  const items: HTMLElement[] = [
+  menu.replaceChildren(
     menuItem(t.newFile, { icon: "file", kbd: "Ctrl+N", run: newFile }),
     menuItem(t.open, { icon: "file-open", kbd: "Ctrl+O", run: openFile }),
-  ];
-  const recents = recentFiles().filter((p) => p !== current).slice(0, 5);
-  if (recents.length) {
-    items.push(sep());
-    const h = document.createElement("div");
-    h.className = "heading";
-    h.textContent = t.recent;
-    items.push(h);
-    for (const p of recents)
-      items.push(
-        menuItem(stem(p), {
-          sub: fileName(dirOf(p)),
-          run: () => {
-            closeMenu();
-            return openPath(p);
-          },
-        }),
-      );
-  }
-  items.push(
     sep(),
     menuItem(t.focus, { kbd: "F6", check: settings.focus, run: keepOpen(actions.focus) }),
     menuItem(t.typewriter, { kbd: "F7", check: settings.typewriter, run: keepOpen(actions.typewriter) }),
@@ -566,7 +540,6 @@ async function openMenu() {
     menuItem(t.sizes[settings.size], { icon: "font-size", kbd: "Ctrl+ / Ctrl−", run: keepOpen(actions.sizeCycle) }),
     menuItem(t.widths[settings.width], { icon: "expand-width", kbd: "Ctrl+L", run: keepOpen(actions.width) }),
   );
-  menu.replaceChildren(...items);
   menu.hidden = false;
   $("title").classList.add("open");
 }

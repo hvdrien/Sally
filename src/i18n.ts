@@ -8,7 +8,6 @@ const fr = {
 
   newFile: "Nouveau",
   open: "Ouvrir",
-  recent: "Récents",
   focus: "Focus",
   typewriter: "Centrée",
   sounds: "Sons",
@@ -54,7 +53,6 @@ const en: typeof fr = {
 
   newFile: "New",
   open: "Open",
-  recent: "Recent",
   focus: "Focus",
   typewriter: "Centered",
   sounds: "Sounds",

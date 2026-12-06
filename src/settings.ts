@@ -56,7 +56,7 @@ export function saveSettings() {
   localStorage.setItem(KEY, JSON.stringify(settings));
 }
 
-// --- Recent files -----------------------------------------------------------
+// --- Last files (Sally reopens the most recent one) -------------------------
 
 export function recentFiles(): string[] {
   return readJSON<string[]>(RECENT_KEY, []);

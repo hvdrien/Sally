@@ -507,7 +507,6 @@ body.typing * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#menu .sub,
 #menu .kbd {
   color: var(--muted);
   font-size: 11.5px;
@@ -516,13 +515,6 @@ body.typing * {
   height: 1px;
   margin: 5px 8px;
   background: var(--line);
-}
-#menu .heading {
-  padding: 6px 10px 2px;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* chapter outline */
