@@ -29,7 +29,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwRUFFRkNBNTA4OEZGMjMKUldRai80aFF5dS9xTUJXM0VPS3VYT3NRRWd2b3Z3Um5JQ1ZNUWRzS3pSY2hsRG9yc2VudzE3RG0K",
       "endpoints": ["https://github.com/hvdrien/sally/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
