@@ -1,6 +1,7 @@
 # Builds Sally for Windows, macOS and Linux when a version tag is pushed (v0.2.0…),
 # and puts everything in a draft release. Publishing the draft is what makes the
-# new version reach everyone (Sally checks GitHub at launch).
+# new version reach everyone (Sally checks GitHub at launch). The notes come from
+# CHANGELOG.md (notes.yml).
 name: Release
 
 on:
@@ -54,6 +55,6 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: Sally __VERSION__
-          releaseBody: "Télécharge l’installeur de ton système ci-dessous. Si Sally est déjà installée, elle se met à jour toute seule."
+          releaseBody: "The notes are written from CHANGELOG.md once every build is done."
           releaseDraft: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json

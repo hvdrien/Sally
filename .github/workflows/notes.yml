@@ -1,0 +1,42 @@
+# Writes the notes of the GitHub releases from CHANGELOG.md, with the download
+# table and the SHA-256 of each installer: once a release is built, and again
+# whenever CHANGELOG.md changes on main.
+name: Release notes
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/release-notes.sh, .github/workflows/notes.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (1.0.0). Empty: every version in CHANGELOG.md."
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$TAG" ]; then
+            versions="${TAG#v}"
+          elif [ -n "$VERSION" ]; then
+            versions="$VERSION"
+          else
+            versions="$(grep -oP '^## \K[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md)"
+          fi
+          bash .github/release-notes.sh $versions

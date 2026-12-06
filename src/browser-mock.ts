@@ -2,8 +2,9 @@
 // Files live in localStorage under "sally.mockfs".
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { lang } from "./i18n";
 
-const SAMPLE = `# Le bonnet
+const SAMPLE_FR = `# Le bonnet
 
 Sally avait trouvé le bonnet dans une boîte à chaussures, entre deux lettres jamais envoyées et un ticket de cinéma.
 
@@ -21,6 +22,27 @@ Ils sont partis tôt. Personne n'a parlé pendant la première heure : il y avai
 
 *Ne regarde pas en bas*, pensa-t-elle. Évidemment, elle regarda.
 `;
+
+const SAMPLE_EN = `# The hat
+
+Sally had found the hat in a shoebox, between two letters never sent and a cinema ticket.
+
+It was red, a little too big, and it smelled of dust and *burnt sugar*. She put it on without thinking. Then she sat down and wrote, without stopping, until night fell.
+
+***
+
+The next day, she remembered nothing. The pages, though, remembered everything.
+
+# The road
+
+They left early. Nobody spoke for the first hour: there was too much fog, and too many things not to say.
+
+## The bridge
+
+*Don't look down*, she thought. Of course, she looked.
+`;
+
+const SAMPLE = lang === "fr" ? SAMPLE_FR : SAMPLE_EN;
 
 type Files = Record<string, string>;
 const KEY = "sally.mockfs";

@@ -1,0 +1,37 @@
+# Changelog
+
+Each version, newest first. The release notes on GitHub are made from this file.
+
+## 1.0.1
+
+First update delivered by Sally's own updater. Nothing changes in the app: if you had 1.0.0, it downloaded this version on its own and installed it when you closed it.
+
+## 1.0.0
+
+First public version.
+
+### Writing
+- Opens the last file where you left off, at the same window size and place; saves on its own.
+- Chapters (`# Title`) and parts (`## Title`), shown as small marks on the left for jumping around.
+- Italic with `*text*` or Ctrl+I, scene breaks with `***`; the markup hides when the cursor is elsewhere.
+- Typography as you type, following the computer's language: curly quotes, dashes, ellipses, French non-breaking spaces, dialogue dashes.
+- Find and replace (Ctrl+F / Ctrl+H).
+- Word count (character count in Japanese and Chinese).
+
+### Modes
+- Focus (F6): only the current sentence stays sharp.
+- Centred (F7): the current line stays in the middle of the screen.
+- Hemingway (F9): forward only, no deleting.
+- Keyboard sounds (F8), on writing keys only.
+- Spelling, off by default: the system's spell checker.
+
+### Files
+- Plain `.md` files that any editor, Obsidian included, can open.
+- Export to Word, plain text or Markdown (Ctrl+E). The Word file is a sober manuscript: Times New Roman 12, 1.5 line spacing, one chapter per page, page numbers, A4 or US Letter.
+- 60 dated backups per file, every 10 minutes and on open and close.
+
+### Everything else
+- Eight languages, picked from the computer: English, French, Spanish, German, Italian, Portuguese, Japanese, Chinese.
+- Light and dark themes, three fonts, three widths, text size.
+- Automatic updates: downloaded in the background, installed when you close Sally. Updates are signed.
+- Windows installer; macOS (universal) and Linux (AppImage, .deb) builds.
