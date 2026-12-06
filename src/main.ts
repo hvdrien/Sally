@@ -39,7 +39,7 @@ import { centerCaret, typewriter } from "./typewriter";
 import { isWritingKey, soundForKey, soundForKeyUp, warmSounds } from "./sounds";
 import { elfFilter, internal } from "./elf";
 import { typography } from "./typography";
-import { lang, t, translatePage } from "./i18n";
+import { cjkFonts, locale, t, translatePage } from "./i18n";
 import { formatOf, toDocx, toPlainText } from "./export";
 import { closeSearch, openFind, openReplace, searchExtension, searchPanelOpen } from "./search";
 
@@ -64,7 +64,9 @@ function toast(text: string, ms = 1600) {
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const stem = (p: string) => fileName(p).replace(/\.(md|markdown|txt)$/i, "");
 const dirOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")));
-const WORD_RE = /[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu;
+// Words, and each Chinese or Japanese character on its own (that is how they count).
+const WORD_RE =
+  /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]|(?:[^\P{L}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]|\p{N})+(?:[’'-](?:[^\P{L}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]|\p{N})+)*/gu;
 const countWords = (s: string) => s.match(WORD_RE)?.length ?? 0;
 
 // ============================================================ editor
@@ -264,7 +266,7 @@ async function exportFile() {
   try {
     if (format === "txt") await invoke("write_text", { path, content: toPlainText(doc, eol) });
     else if (format === "md") await invoke("write_text", { path, content: docText() });
-    else await invoke("write_bytes", { path, content: Array.from(toDocx(doc, stem(current), lang)) });
+    else await invoke("write_bytes", { path, content: Array.from(toDocx(doc, stem(current), locale)) });
   } catch (e) {
     toast(t.cantExport(e), 5000);
   }
@@ -393,7 +395,8 @@ function applyLayout() {
   const font = FONTS[settings.font] ?? FONTS[0];
   root.setProperty("--size", `${Math.round(SIZES[settings.size] * font.scale)}px`);
   const dark = document.documentElement.dataset.theme === "dark";
-  root.setProperty("--font", font.family);
+  const index = FONTS.indexOf(font);
+  root.setProperty("--font", [font.family, cjkFonts?.[index], font.generic].filter(Boolean).join(", "));
   root.setProperty("--weight", String(font.weight[dark ? 1 : 0]));
   root.setProperty("--measure", `${Math.round(WIDTHS[settings.width] * font.ch)}ch`);
   document.body.classList.toggle("sally-focus", settings.focus);

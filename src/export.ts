@@ -93,34 +93,37 @@ function paragraphXml(b: Block) {
 
 /** A sober manuscript: Times New Roman 12, 1.5 line spacing, indented paragraphs,
  *  each chapter on a new page, page numbers at the bottom. */
-export function toDocx(doc: string, title: string, lang: "fr" | "en"): Uint8Array {
-  const locale = lang === "fr" ? "fr-FR" : "en-US";
-  // A4 with 2.5 cm margins in French, US Letter with 1 inch margins in English.
-  const page =
-    lang === "fr"
-      ? '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>'
-      : '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>';
+export function toDocx(doc: string, title: string, locale: string): Uint8Array {
+  const lang = locale.split("-")[0];
+  // US Letter with 1 inch margins in the United States and Canada, A4 with 2.5 cm margins elsewhere.
+  const page = /-(US|CA)$/.test(locale)
+    ? '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
+    : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>';
+  // Japanese and Chinese: a Mincho / Song font for their characters, and an indent
+  // counted in characters (one in Japanese, two in Chinese).
+  const eastAsia = lang === "ja" ? "Yu Mincho" : lang === "zh" ? (/-(TW|HK|MO)$/.test(locale) ? "PMingLiU" : "SimSun") : "Times New Roman";
+  const indent = lang === "ja" ? '<w:ind w:firstLineChars="100"/>' : lang === "zh" ? '<w:ind w:firstLineChars="200"/>' : '<w:ind w:firstLine="567"/>';
 
   const body = blocks(doc).map(paragraphXml).join("");
   const document = `${XML}<w:document ${W} ${R}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rId2"/>${page}</w:sectPr></w:body></w:document>`;
 
   const heading = (id: string, name: string, level: number, size: number, before: number, after: number, pageBreak: boolean) =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>` +
-    `<w:pPr><w:keepNext/>${pageBreak ? "<w:pageBreakBefore/>" : ""}<w:spacing w:before="${before}" w:after="${after}"/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:outlineLvl w:val="${level}"/></w:pPr>` +
+    `<w:pPr><w:keepNext/>${pageBreak ? "<w:pageBreakBefore/>" : ""}<w:spacing w:before="${before}" w:after="${after}"/><w:ind w:firstLine="0" w:firstLineChars="0"/><w:jc w:val="center"/><w:outlineLvl w:val="${level}"/></w:pPr>` +
     `<w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`;
 
   const styles =
     `${XML}<w:styles ${W}>` +
-    `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/>` +
-    `<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="${locale}"/></w:rPr></w:rPrDefault>` +
+    `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${eastAsia}" w:cs="Times New Roman"/>` +
+    `<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="${locale}" w:eastAsia="${lang === "ja" || lang === "zh" ? locale : "zh-CN"}"/></w:rPr></w:rPrDefault>` +
     `<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
-    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:firstLine="567"/></w:pPr></w:style>` +
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr>${indent}</w:pPr></w:style>` +
     heading("Heading1", "heading 1", 0, 32, 1440, 720, true) +
     heading("Heading2", "heading 2", 1, 28, 480, 240, false) +
     heading("Heading3", "heading 3", 2, 24, 360, 120, false) +
     `<w:style w:type="paragraph" w:customStyle="1" w:styleId="Scene"><w:name w:val="Scene"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>` +
-    `<w:pPr><w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr></w:style>` +
-    `<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr></w:style>` +
+    `<w:pPr><w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="0" w:firstLineChars="0"/><w:jc w:val="center"/></w:pPr></w:style>` +
+    `<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="0" w:firstLineChars="0"/><w:jc w:val="center"/></w:pPr></w:style>` +
     `</w:styles>`;
 
   const footer =

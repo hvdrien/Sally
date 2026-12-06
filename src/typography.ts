@@ -1,10 +1,12 @@
 // Typography as you type, in the language of the computer.
 // French: ’ « » … — the dialogue dash and the right non-breaking spaces.
-// English: ‘ ’ “ ” … — and nothing else.
+// English: ‘ ’ “ ” … —. German: „ “ ‚ ’ and the spaced dash –.
+// Spanish, Italian, Portuguese: their own quotes and dialogue dash.
+// Japanese and Chinese: nothing, the input method already does it right.
 
 import { EditorView } from "@codemirror/view";
 import { internal } from "./elf";
-import { lang } from "./i18n";
+import { lang, locale } from "./i18n";
 
 const NBSP = " "; // espace insécable
 const NNBSP = " "; // espace fine insécable
@@ -49,13 +51,56 @@ const english: Rule = (text, lineBefore, prev) => {
   return common(text, lineBefore, prev);
 };
 
+const german: Rule = (text, lineBefore, prev) => {
+  const opening = prev === "" || OPENS.test(prev);
+  switch (text) {
+    case "'":
+      return { back: 0, insert: opening ? "‚" : "’" };
+    case '"':
+      return { back: 0, insert: opening ? "„" : "“" };
+    case "-":
+      if (prev === "-") return { back: 1, insert: "–" }; // Gedankenstrich
+      return null;
+  }
+  return common(text, lineBefore, prev);
+};
+
+/** Spanish, Italian, Portuguese: « » or “ ”, ’ for the apostrophe, and a dash
+ *  for dialogue at the start of a line (glued to the words in Spanish). */
+function romance(open: string, close: string, dialogue: string): Rule {
+  return (text, lineBefore, prev) => {
+    switch (text) {
+      case "'":
+        return { back: 0, insert: "’" };
+      case '"':
+        return { back: 0, insert: prev === "" || OPENS.test(prev) ? open : close };
+      case " ":
+        if (lineBefore === "-") return { back: 1, insert: dialogue };
+        return null;
+    }
+    return common(text, lineBefore, prev);
+  };
+}
+
 const common: Rule = (text, lineBefore, prev) => {
   if (text === "." && lineBefore.endsWith("..")) return { back: 2, insert: "…" };
   if (text === "-" && prev === "-") return { back: 1, insert: "—" };
   return null;
 };
 
-const rule = lang === "fr" ? french : english;
+const none: Rule = () => null;
+
+const RULES: Record<typeof lang, Rule> = {
+  fr: french,
+  en: english,
+  de: german,
+  es: romance("«", "»", "—"),
+  it: romance("«", "»", "— "),
+  pt: locale === "pt-PT" ? romance("«", "»", "— ") : romance("“", "”", "— "),
+  ja: none,
+  zh: none,
+};
+const rule = RULES[lang];
 
 export const typography = EditorView.inputHandler.of((view, from, to, text) => {
   if (text.length !== 1 || from !== to || view.composing) return false;

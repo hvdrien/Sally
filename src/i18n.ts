@@ -1,112 +1,76 @@
-// Sally speaks the computer's language: French if the system is in French,
-// English otherwise. Nothing to set. The typography follows the same language.
+// Sally speaks the computer's language. Nothing to set: the first language of the
+// system that Sally knows wins, English otherwise. The typography, the word count,
+// the fonts for Japanese and Chinese and the exported manuscript follow it too.
+//
+// To add a language: copy src/lang/en.ts, translate it, and add it to LANGS below.
 
-const fr = {
-  untitled: "Sans titre",
-  placeholder: "Écris n’importe quoi. Sally ne juge pas.",
-  words: (n: number) => `${n.toLocaleString("fr-FR")} mot${n > 1 ? "s" : ""}`,
+import type { Strings } from "./lang/fr";
+import { fr } from "./lang/fr";
+import { en } from "./lang/en";
+import { es } from "./lang/es";
+import { de } from "./lang/de";
+import { it } from "./lang/it";
+import { pt } from "./lang/pt";
+import { ja } from "./lang/ja";
+import { zh } from "./lang/zh";
 
-  newFile: "Nouveau",
-  open: "Ouvrir",
-  exportAs: "Exporter",
-  focus: "Focus",
-  typewriter: "Centrée",
-  sounds: "Sons",
-  elf: "Hemingway",
-  spelling: "Orthographe",
-  themes: { system: "Auto", light: "Clair", dark: "Sombre" },
-  fonts: ["Sans serif", "Serif", "Mono"],
-  sizes: ["Petite", "Moyenne", "Grande"],
-  widths: ["Étroit", "Moyen", "Large"],
+const LANGS = { fr, en, es, de, it, pt, ja, zh } satisfies Record<string, Strings>;
+export type Lang = keyof typeof LANGS;
 
-  elfBlocked: "Hemingway : F9 pour l’enlever",
-  cantSave: (e: unknown) => `Impossible d’enregistrer : ${e}`,
-  cantOpen: (e: unknown) => `Impossible d’ouvrir : ${e}`,
-  gone: "Ce fichier n’existe plus.",
-  reloaded: "Fichier rechargé : il a été modifié ailleurs.",
-  conflict: "Modifié ailleurs aussi : ta version est gardée, l’autre est dans les sauvegardes.",
-  startError: (e: unknown) => `Erreur au démarrage : ${e}`,
-  cantExport: (e: unknown) => `Impossible d’exporter : ${e}`,
-
-  textFiles: "Texte",
-  formats: { docx: "Word", txt: "Texte brut", md: "Markdown" },
-  fileMenu: "Fichier",
-  minimize: "Réduire",
-  maximize: "Agrandir",
-  close: "Fermer",
-  chapters: "Chapitres",
-  text: "Texte",
-
-  find: "Rechercher",
-  replaceWith: "Remplacer par",
-  prev: "Précédent (Maj+Entrée)",
-  next: "Suivant (Entrée)",
-  closeSearch: "Fermer (Échap)",
-  replaceOneTitle: "Remplacer celui-ci (Entrée)",
-  replaceOne: "Remplacer",
-  replaceAllTitle: "Tout remplacer (Ctrl+Entrée)",
-  replaceAll: "Tout",
-  none: "aucun",
-  replaced: (n: number) => `${n} remplacé${n > 1 ? "s" : ""}`,
+// When the system says just "de", the usual country.
+const DEFAULT_REGION: Record<Lang, string> = {
+  fr: "FR", en: "US", es: "ES", de: "DE", it: "IT", pt: "BR", ja: "JP", zh: "CN",
 };
 
-const en: typeof fr = {
-  untitled: "Untitled",
-  placeholder: "Write anything. Sally doesn’t judge.",
-  words: (n: number) => `${n.toLocaleString("en-US")} word${n === 1 ? "" : "s"}`,
+function pick(): { lang: Lang; locale: string } {
+  // In the browser preview, ?lang=de (or ?lang=pt-PT) tries another language.
+  const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("lang") : null;
+  const wanted = asked ? [asked] : navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of wanted) {
+    const [base, ...rest] = tag.split("-");
+    const lang = base.toLowerCase() as Lang;
+    if (!(lang in LANGS)) continue;
+    // zh-Hant-TW → TW; zh-Hans → CN; pt → BR
+    const region = rest.find((p) => /^[A-Za-z]{2}$/.test(p))?.toUpperCase();
+    const hant = rest.some((p) => p.toLowerCase() === "hant");
+    return { lang, locale: `${lang}-${region ?? (hant ? "TW" : DEFAULT_REGION[lang])}` };
+  }
+  return { lang: "en", locale: "en-US" };
+}
 
-  newFile: "New",
-  open: "Open",
-  exportAs: "Export",
-  focus: "Focus",
-  typewriter: "Centered",
-  sounds: "Sounds",
-  elf: "Hemingway",
-  spelling: "Spelling",
-  themes: { system: "Auto", light: "Light", dark: "Dark" },
-  fonts: ["Sans serif", "Serif", "Mono"],
-  sizes: ["Small", "Medium", "Large"],
-  widths: ["Narrow", "Medium", "Wide"],
+export const { lang, locale } = pick();
+export const t: Strings = LANGS[lang];
 
-  elfBlocked: "Hemingway: F9 to turn it off",
-  cantSave: (e: unknown) => `Couldn’t save: ${e}`,
-  cantOpen: (e: unknown) => `Couldn’t open: ${e}`,
-  gone: "This file no longer exists.",
-  reloaded: "File reloaded: it was changed elsewhere.",
-  conflict: "Changed elsewhere too: your version is kept, the other one is in the backups.",
-  startError: (e: unknown) => `Startup error: ${e}`,
-  cantExport: (e: unknown) => `Couldn’t export: ${e}`,
+/** Chinese written in Taiwan, Hong Kong or Macao: traditional characters and fonts. */
+const traditional = lang === "zh" && /-(TW|HK|MO)$/.test(locale);
 
-  textFiles: "Text",
-  formats: { docx: "Word", txt: "Plain text", md: "Markdown" },
-  fileMenu: "File",
-  minimize: "Minimize",
-  maximize: "Maximize",
-  close: "Close",
-  chapters: "Chapters",
-  text: "Text",
-
-  find: "Find",
-  replaceWith: "Replace with",
-  prev: "Previous (Shift+Enter)",
-  next: "Next (Enter)",
-  closeSearch: "Close (Esc)",
-  replaceOneTitle: "Replace this one (Enter)",
-  replaceOne: "Replace",
-  replaceAllTitle: "Replace all (Ctrl+Enter)",
-  replaceAll: "All",
-  none: "none",
-  replaced: (n: number) => `${n} replaced`,
-};
-
-// In the browser preview, ?lang=en or ?lang=fr tries the other language.
-const asked = import.meta.env.DEV ? new URLSearchParams(location.search).get("lang") : null;
-export const lang: "fr" | "en" = /^fr\b/i.test(asked ?? navigator.language) ? "fr" : "en";
-export const t = lang === "fr" ? fr : en;
+/** Fonts for Japanese and Chinese characters, slotted in before the generic family
+ *  (sans, serif, mono). The Latin fonts have no such characters. */
+export const cjkFonts: [string, string, string] | null =
+  lang === "ja"
+    ? [
+        '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP"',
+        '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP"',
+        '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP"',
+      ]
+    : lang === "zh" && traditional
+      ? [
+          '"Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC"',
+          '"MingLiU", "Songti TC", "Noto Serif TC", "Noto Serif CJK TC"',
+          '"Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC"',
+        ]
+      : lang === "zh"
+        ? [
+            '"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC"',
+            '"SimSun", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC"',
+            '"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC"',
+          ]
+        : null;
 
 /** The few words written in index.html itself. */
 export function translatePage() {
-  document.documentElement.lang = lang;
+  // The full tag, so Chinese and Japanese characters get the right shapes.
+  document.documentElement.lang = locale;
   const set = (id: string, attr: string, value: string) => document.getElementById(id)?.setAttribute(attr, value);
   set("title", "title", t.fileMenu);
   set("win-min", "aria-label", t.minimize);

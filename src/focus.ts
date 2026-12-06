@@ -3,8 +3,8 @@
 import { EditorState } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 
-// A sentence = text up to its end punctuation, plus closing quotes and spaces.
-const SENTENCE_RE = /[^.!?…]*[.!?…]*[\s  »”"’)\]]*/g;
+// A sentence = text up to its end punctuation (。！？ too), plus closing quotes and spaces.
+const SENTENCE_RE = /[^.!?…。！？]*[.!?…。！？]*[\s  »”"’)\]」』）]*/g;
 
 export function sentenceAt(state: EditorState, pos: number): { from: number; to: number } | null {
   const line = state.doc.lineAt(pos);

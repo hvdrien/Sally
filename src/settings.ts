@@ -18,11 +18,12 @@ export const SIZES = [16, 18, 21]; // px (names in i18n.ts)
 
 // Three fonts (names in i18n.ts), like iA Writer: pick one in the menu and forget about it.
 // weight: [light theme, dark theme]. scale evens out the x-heights, so the
-// text keeps the same apparent size when you switch.
+// text keeps the same apparent size when you switch. generic comes last, after
+// the Japanese or Chinese fonts if Sally speaks one of those (see i18n.ts).
 export const FONTS = [
-  { family: '"Inter Variable", "Inter", system-ui, sans-serif', weight: [480, 430], ch: 1, scale: 1 },
-  { family: '"Libertinus Serif", Georgia, serif', weight: [400, 400], ch: 1.18, scale: 1.2 },
-  { family: '"iA Writer Mono", ui-monospace, monospace', weight: [400, 400], ch: 1.08, scale: 1 },
+  { family: '"Inter Variable", "Inter"', generic: "system-ui, sans-serif", weight: [480, 430], ch: 1, scale: 1 },
+  { family: '"Libertinus Serif", Georgia', generic: "serif", weight: [400, 400], ch: 1.18, scale: 1.2 },
+  { family: '"iA Writer Mono"', generic: "ui-monospace, monospace", weight: [400, 400], ch: 1.08, scale: 1 },
 ];
 export const WIDTHS = [56, 66, 80]; // ch (names in i18n.ts)
 
