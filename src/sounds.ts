@@ -50,12 +50,24 @@ function play([from, to]: Span, level: number) {
 }
 
 const held = new Set<string>();
-const silent = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key);
+
+// Only the keys that write or move through the text make a sound. Volume wheels,
+// media keys, F-keys and the like stay silent.
+const WRITING_KEYS = new Set([
+  "Enter", "Backspace", "Delete", "Tab", "Shift", "CapsLock", "Dead",
+  "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown",
+]);
+
+/** A key that writes or moves through the text (not a shortcut, not a media key). */
+export function isWritingKey(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  return [...e.key].length === 1 || WRITING_KEYS.has(e.key);
+}
 
 /** Key goes down: the press. Shortcuts and held-down repeats stay silent. */
 export function soundForKey(e: KeyboardEvent) {
   if (!buffer) void warmSounds();
-  if (e.repeat || silent(e)) return;
+  if (e.repeat || !isWritingKey(e)) return;
   held.add(e.code);
   play((KEYS[e.code] ?? FALLBACK)[0], 1);
 }

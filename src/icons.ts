@@ -16,6 +16,7 @@ export type IconName =
   | "chevron-down"
   | "computer"
   | "expand-width"
+  | "file-export"
   | "file-open"
   | "file"
   | "font-family"

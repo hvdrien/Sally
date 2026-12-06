@@ -11,6 +11,7 @@ export interface Settings {
   typewriter: boolean;
   sounds: boolean;
   elf: boolean;
+  spelling: boolean;
 }
 
 export const SIZES = [16, 18, 21]; // px (names in i18n.ts)
@@ -38,6 +39,7 @@ const defaults: Settings = {
   typewriter: true,
   sounds: false,
   elf: false,
+  spelling: false,
 };
 
 function readJSON<T>(key: string, fallback: T): T {

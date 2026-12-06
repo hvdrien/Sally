@@ -48,6 +48,12 @@ fn write_text(path: String, content: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Writes a binary file (an export to Word).
+#[tauri::command]
+fn write_bytes(path: String, content: Vec<u8>) -> Result<(), String> {
+    fs::write(&path, content).map_err(err)
+}
+
 #[tauri::command]
 fn file_exists(path: String) -> bool {
     Path::new(&path).is_file()
@@ -81,7 +87,7 @@ fn launch_file() -> Option<String> {
 
 /// Keeps a timestamped copy of the text in the app data folder.
 #[tauri::command]
-fn backup(app: AppHandle, path: String, content: String) -> Result<(), String> {
+fn backup(app: AppHandle, path: String, content: String, stamp: String) -> Result<(), String> {
     if content.trim().is_empty() {
         return Ok(());
     }
@@ -105,11 +111,15 @@ fn backup(app: AppHandle, path: String, content: String) -> Result<(), String> {
         .join(format!("{}-{:08x}", safe.trim(), hash as u32));
     fs::create_dir_all(&dir).map_err(err)?;
 
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    fs::write(dir.join(format!("{secs}.md")), content.as_bytes()).map_err(err)?;
+    // The front end gives the local date and time ("2026-12-06 14-32-05"), so the
+    // copies are easy to find by hand and sort by date.
+    let name: String = stamp.chars().filter(|c| c.is_ascii_digit() || *c == '-' || *c == ' ').collect();
+    let name = if name.trim().is_empty() {
+        SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0).to_string()
+    } else {
+        name
+    };
+    fs::write(dir.join(format!("{name}.md")), content.as_bytes()).map_err(err)?;
 
     // Prune the oldest copies.
     let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
@@ -148,9 +158,12 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
+        // New versions download quietly and install when Sally closes.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             read_text,
             write_text,
+            write_bytes,
             file_exists,
             default_file,
             launch_file,

@@ -16,6 +16,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { check, Update } from "@tauri-apps/plugin-updater";
 
 import {
   forgetRecent,
@@ -35,10 +36,11 @@ import { rightDragMovesWindow } from "./windrag";
 import { Heading, headings, markup, toggleItalic } from "./markup";
 import { focusSentence } from "./focus";
 import { centerCaret, typewriter } from "./typewriter";
-import { soundForKey, soundForKeyUp, warmSounds } from "./sounds";
+import { isWritingKey, soundForKey, soundForKeyUp, warmSounds } from "./sounds";
 import { elfFilter, internal } from "./elf";
 import { typography } from "./typography";
-import { t, translatePage } from "./i18n";
+import { lang, t, translatePage } from "./i18n";
+import { formatOf, toDocx, toPlainText } from "./export";
 import { closeSearch, openFind, openReplace, searchExtension, searchPanelOpen } from "./search";
 
 const win = getCurrentWindow();
@@ -69,6 +71,10 @@ const countWords = (s: string) => s.match(WORD_RE)?.length ?? 0;
 
 const focusC = new Compartment();
 const elfC = new Compartment();
+const spellC = new Compartment();
+
+// The system's own spell checker (red underlines, suggestions on right-click).
+const spelling = () => EditorView.contentAttributes.of({ spellcheck: settings.spelling ? "true" : "false" });
 
 let lastElfToast = 0;
 function elfBlocked() {
@@ -92,8 +98,8 @@ function extensions() {
     EditorView.lineWrapping,
     EditorState.allowMultipleSelections.of(false),
     placeholder(t.placeholder),
+    spellC.of(spelling()),
     EditorView.contentAttributes.of({
-      spellcheck: "false",
       autocorrect: "off",
       autocapitalize: "off",
       "aria-label": t.text,
@@ -119,7 +125,7 @@ function extensions() {
     EditorView.domEventHandlers({
       keydown(e) {
         if (settings.sounds) soundForKey(e);
-        if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d/.test(e.key)) startTyping();
+        if (isWritingKey(e)) startTyping();
         return false;
       },
       keyup(e) {
@@ -169,12 +175,18 @@ function save(): Promise<void> {
   return saving;
 }
 
+/** "2026-12-06 14-32-05": the name of a backup, in local time, sorts by date. */
+function stamp(d = new Date()) {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
+}
+
 async function backupNow() {
   if (!current) return;
   const text = docText();
   if (text === lastBackup) return;
   try {
-    await invoke("backup", { path: current, content: text });
+    await invoke("backup", { path: current, content: text, stamp: stamp() });
     lastBackup = text;
   } catch {
     /* a failed backup must never get in the way of writing */
@@ -239,6 +251,25 @@ async function newFile() {
   await openPath(path);
 }
 
+async function exportFile() {
+  closeMenu();
+  if (!current) return;
+  const filters = (["docx", "txt", "md"] as const).map((f) => ({ name: t.formats[f], extensions: [f] }));
+  const picked = await saveDialog({ filters, defaultPath: `${dirOf(current)}\\${stem(current)}.docx` });
+  if (!picked) return;
+  const format = formatOf(picked);
+  const path = format ? picked : picked + ".docx";
+  if (path.toLowerCase() === current.toLowerCase()) return; // that's the file itself, already saved
+  const doc = view.state.doc.toString();
+  try {
+    if (format === "txt") await invoke("write_text", { path, content: toPlainText(doc, eol) });
+    else if (format === "md") await invoke("write_text", { path, content: docText() });
+    else await invoke("write_bytes", { path, content: Array.from(toDocx(doc, stem(current), lang)) });
+  } catch (e) {
+    toast(t.cantExport(e), 5000);
+  }
+}
+
 // Someone (Obsidian?) changed the file while Sally was in the background.
 window.addEventListener("focus", async () => {
   if (!current) return;
@@ -261,7 +292,7 @@ window.addEventListener("focus", async () => {
     lastSaved = disk;
     toast(t.reloaded);
   } else {
-    await invoke("backup", { path: current, content: disk }).catch(() => {});
+    await invoke("backup", { path: current, content: disk, stamp: stamp() }).catch(() => {});
     lastSaved = disk;
     await save();
     toast(t.conflict, 5000);
@@ -407,6 +438,11 @@ const actions = {
     view.dispatch({ effects: elfC.reconfigure(settings.elf ? elfFilter(elfBlocked) : []) });
     change(() => {});
   },
+  spelling: () => {
+    settings.spelling = !settings.spelling;
+    view.dispatch({ effects: spellC.reconfigure(spelling()) });
+    change(() => {});
+  },
   fullscreen: async () => {
     const fs = await win.isFullscreen();
     await win.setFullscreen(!fs);
@@ -426,6 +462,7 @@ window.addEventListener(
       switch (e.key.toLowerCase()) {
         case "n": run = newFile; break;
         case "o": run = openFile; break;
+        case "e": run = exportFile; break;
         case "s": run = actions.saveNow; break;
         case "=": case "+": run = actions.sizeUp; break;
         case "-": case "_": run = actions.sizeDown; break;
@@ -529,11 +566,13 @@ async function openMenu() {
   menu.replaceChildren(
     menuItem(t.newFile, { icon: "file", kbd: "Ctrl+N", run: newFile }),
     menuItem(t.open, { icon: "file-open", kbd: "Ctrl+O", run: openFile }),
+    menuItem(t.exportAs, { icon: "file-export", kbd: "Ctrl+E", run: exportFile }),
     sep(),
     menuItem(t.focus, { kbd: "F6", check: settings.focus, run: keepOpen(actions.focus) }),
     menuItem(t.typewriter, { kbd: "F7", check: settings.typewriter, run: keepOpen(actions.typewriter) }),
     menuItem(t.sounds, { kbd: "F8", check: settings.sounds, run: keepOpen(actions.sounds) }),
     menuItem(t.elf, { kbd: "F9", check: settings.elf, run: keepOpen(actions.elf) }),
+    menuItem(t.spelling, { check: settings.spelling, run: keepOpen(actions.spelling) }),
     sep(),
     menuItem(t.themes[settings.theme], { icon: THEME_ICON[settings.theme], kbd: "Ctrl+T", run: keepOpen(actions.theme) }),
     menuItem(t.fonts[settings.font], { icon: "font-family", run: keepOpen(actions.font) }),
@@ -563,10 +602,29 @@ void getCurrentWebview().onDragDropEvent((e) => {
 // A file opened (double-click, "Open with") while Sally was already running.
 void listen<string>("open-file", (e) => void openPath(e.payload));
 
+// ============================================================ updates
+
+// A new version is fetched quietly in the background, then installed when
+// Sally closes: nothing ever interrupts the writing.
+let readyUpdate: Update | null = null;
+async function fetchUpdate() {
+  if (import.meta.env.DEV) return;
+  try {
+    const update = await check();
+    if (!update) return;
+    await update.download();
+    readyUpdate = update;
+  } catch {
+    /* offline, or no release yet: next launch will try again */
+  }
+}
+setTimeout(() => void fetchUpdate(), 5000);
+
 void win.onCloseRequested(async () => {
   await save();
   await backupNow();
   if (current) saveCursor(current, view.state.selection.main.head);
+  if (readyUpdate) await readyUpdate.install({ restartAfterInstall: false }).catch(() => {});
 });
 
 window.addEventListener("contextmenu", (e) => {

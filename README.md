@@ -3,8 +3,8 @@
 Un éditeur de texte gratuit et open source, ultra minimaliste. Pour écrire, juste écrire.
 
 Sally ouvre toujours le dernier fichier, là où tu t'étais arrêté. Elle enregistre toute seule.
-Pas de panneau de réglages, pas de correcteur, pas de distractions.
-Sally parle la langue de ton ordinateur (français ou anglais) et se rouvre à la même place, à la même taille.
+Pas de panneau de réglages, pas de distractions.
+Sally parle la langue de ton ordinateur (français ou anglais), se rouvre à la même place, à la même taille, et se met à jour toute seule quand tu la fermes.
 
 ## Raccourcis
 
@@ -12,6 +12,7 @@ Sally parle la langue de ton ordinateur (français ou anglais) et se rouvre à l
 |---|---|
 | **Ctrl+N** | Nouveau fichier |
 | **Ctrl+O** | Ouvrir un fichier |
+| **Ctrl+E** | Exporter : Word (.docx), texte brut (.txt) ou Markdown (.md), au choix dans la fenêtre d'enregistrement |
 | **Ctrl+F** / **Ctrl+H** | Rechercher et remplacer (Échap pour fermer) |
 | **Ctrl+I** | Italique |
 | **Ctrl+=** / **Ctrl+−** / **Ctrl+0** | Taille du texte |
@@ -25,7 +26,7 @@ Sally parle la langue de ton ordinateur (français ou anglais) et se rouvre à l
 
 **Clic droit maintenu + glisser** n'importe où : déplace la fenêtre.
 
-Tout le reste (police, taille, largeur, thème) est dans le petit menu qui s'ouvre en cliquant sur le nom du fichier, en haut. Pour renommer un fichier, fais-le dans l'explorateur : Sally ne s'occupe que d'écrire.
+Tout le reste (orthographe, police, taille, largeur, thème) est dans le petit menu qui s'ouvre en cliquant sur le nom du fichier, en haut. Pour renommer un fichier, fais-le dans l'explorateur : Sally ne s'occupe que d'écrire.
 
 ## Écrire
 
@@ -36,11 +37,17 @@ Tout le reste (police, taille, largeur, thème) est dans le petit menu qui s'ouv
 
 Les fichiers sont de simples `.md` : Obsidian (et n'importe quel éditeur) les lit sans problème.
 
-## Où sont mes fichiers ?
+**Orthographe** (dans le menu, éteinte par défaut) : le correcteur de l'ordinateur souligne les fautes ; clic droit pour les suggestions.
+
+**Exporter** en Word donne un manuscrit sobre : Times New Roman 12, interligne 1,5, alinéas, un chapitre par page, pages numérotées.
+
+## Où sont mes fichiers ? Comment retrouver une ancienne version ?
 
 - Au premier lancement : `Documents\Sally\Sans titre.md`.
 - Sauvegardes automatiques (toutes les 10 minutes, à l'ouverture et à la fermeture, 60 copies par fichier) :
-  `%APPDATA%\app.sally.editor\backups\`
+  `%APPDATA%\app.sally.editor\backups\` (colle ce chemin dans la barre de l'explorateur).
+  Un dossier par fichier, une copie par sauvegarde, nommée par sa date : `2026-12-06 14-32-05.md`.
+  Pour revenir en arrière, ouvre la copie avec Sally (Ctrl+O) et recopie ce qu'il te faut.
 
 ## Développer
 
@@ -52,6 +59,20 @@ npm run tauri dev      # l'appli, avec rechargement à chaud
 npm run dev            # juste l'éditeur dans un navigateur (fichiers simulés)
 npm run tauri build    # l'installeur Windows
 ```
+
+### Publier une version
+
+1. Monter le numéro de version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json`.
+2. `git tag v0.2.0` puis `git push --tags`.
+3. GitHub Actions construit Windows, macOS et Linux dans un brouillon de release. Le publier sur GitHub envoie la mise à jour à tout le monde (le dépôt doit être public pour que Sally la voie).
+
+Les mises à jour sont signées. À faire une seule fois :
+
+1. `npx tauri signer generate -w ~/.tauri/sally.key` (choisir un mot de passe).
+2. Mettre le contenu de `sally.key.pub` dans `plugins.updater.pubkey` (`src-tauri/tauri.conf.json`).
+3. Ajouter dans les secrets du dépôt GitHub : `TAURI_SIGNING_PRIVATE_KEY` (le contenu de `sally.key`) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+La clé privée ne doit jamais être commitée. Si elle est perdue, les versions déjà installées ne pourront plus se mettre à jour.
 
 Pile : Tauri 2, CodeMirror 6, TypeScript sans framework. Polices : Inter, Libertinus Serif, iA Writer Mono (SIL Open Font License). Icônes : `src/icons/`. Sons du clavier : « HMX Lotus », enregistré par ricecloud ASMR, pack [Mechvibes](https://mechvibes.com/sound-packs/hmx-lotus), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`src/keyboard/`).
 

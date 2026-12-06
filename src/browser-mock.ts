@@ -63,6 +63,7 @@ export function installBrowserMock() {
       case "launch_file":
         return null;
       case "backup":
+      case "write_bytes":
         return null;
       case "plugin:dialog|open":
       case "plugin:dialog|save": {

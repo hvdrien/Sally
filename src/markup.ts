@@ -14,7 +14,7 @@ import {
 export const HEADING_RE = /^(#{1,6})[ \t]+(?=\S)/;
 export const SCENE_RE = /^[ \t]*(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|⁂)[ \t]*$/;
 // *italique*, **gras**, ***les deux***, and the _underscore_ variants.
-const EMPH_RE =
+export const EMPH_RE =
   /(?<![*\\])(\*{1,3})(?![\s*])(.*?[^\s*\\])\1(?!\*)|(?<![\p{L}\p{N}_\\])(_{1,2})(?![\s_])(.*?[^\s_\\])\3(?![\p{L}\p{N}_])/gu;
 
 class SceneWidget extends WidgetType {
