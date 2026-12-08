@@ -2,6 +2,7 @@
 // Files live in localStorage under "sally.mockfs".
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { version } from "../package.json";
 import { lang } from "./i18n";
 
 const SAMPLE_FR = `# Le bonnet
@@ -84,6 +85,8 @@ export function installBrowserMock() {
       }
       case "launch_file":
         return null;
+      case "plugin:app|version":
+        return version;
       case "backup":
       case "write_bytes":
         return null;

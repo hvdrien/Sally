@@ -14,9 +14,11 @@ import {
   searchPanelOpen,
   setSearchQuery,
 } from "@codemirror/search";
-import { EditorView, Panel } from "@codemirror/view";
+import { EditorSelection } from "@codemirror/state";
+import { EditorView, layer, Panel, RectangleMarker } from "@codemirror/view";
 import { icon } from "./icons";
 import { t } from "./i18n";
+import { setTip } from "./tooltip";
 
 export { searchPanelOpen };
 
@@ -33,7 +35,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "
 function button(cls: string, title: string, content: string, html = false) {
   const b = el("button", cls);
   b.type = "button";
-  b.title = title;
+  setTip(b, title);
+  b.setAttribute("aria-label", title);
   if (html) b.innerHTML = content;
   else b.textContent = content;
   // Clicking a button must not steal the focus from the field.
@@ -195,8 +198,72 @@ function createPanel(view: EditorView): Panel {
   };
 }
 
+// --- Highlights --------------------------------------------------------------
+
+// CodeMirror wraps each match in a <span>, which cuts ligatures and can nudge
+// the text. Sally paints the matches behind the text instead: nothing moves.
+const proto = SearchQuery.prototype as unknown as { create(): { highlight: () => void } };
+const create = proto.create;
+proto.create = function () {
+  const query = create.call(this);
+  query.highlight = () => {};
+  return query;
+};
+
+/** A match, cut where the line wraps. */
+function rows(view: EditorView, from: number, to: number): [number, number][] {
+  const first = view.coordsAtPos(from, 1);
+  const last = view.coordsAtPos(to, -1);
+  if (!first || !last) return [];
+  if (last.top < first.bottom) return [[from, to]];
+  const out: [number, number][] = [];
+  const push = (a: number, b: number) => {
+    const end = a + view.state.sliceDoc(a, b).trimEnd().length;
+    if (end > a) out.push([a, end]);
+  };
+  let start = from;
+  let bottom = first.bottom;
+  for (let pos = from + 1; pos < to; pos++) {
+    const c = view.coordsAtPos(pos, 1);
+    if (!c || c.top < bottom) continue;
+    push(start, pos);
+    start = pos;
+    bottom = c.bottom;
+  }
+  push(start, to);
+  return out;
+}
+
+const highlights = layer({
+  above: false,
+  class: "cm-matches",
+  update: (u) =>
+    u.docChanged ||
+    u.selectionSet ||
+    u.viewportChanged ||
+    searchPanelOpen(u.state) !== searchPanelOpen(u.startState) ||
+    u.transactions.some((tr) => tr.effects.some((e) => e.is(setSearchQuery))),
+  markers(view) {
+    const q = getSearchQuery(view.state);
+    if (!searchPanelOpen(view.state) || !q.valid) return [];
+    const { main } = view.state.selection;
+    const out: RectangleMarker[] = [];
+    for (const range of view.visibleRanges) {
+      const cursor = q.getCursor(view.state, range.from, range.to);
+      for (let r = cursor.next(); !r.done; r = cursor.next()) {
+        const { from, to } = r.value;
+        const cls = from === main.from && to === main.to ? "cm-match on" : "cm-match";
+        for (const [a, b] of rows(view, from, to))
+          out.push(...RectangleMarker.forRange(view, cls, EditorSelection.range(a, b)));
+      }
+    }
+    return out;
+  },
+});
+
 export const searchExtension = [
   search({ top: false, createPanel }),
+  highlights,
   // Keep matches clear of the card when the page scrolls to them.
   EditorView.scrollMargins.of((v) => (searchPanelOpen(v.state) ? { bottom: 140 } : null)),
 ];

@@ -31,7 +31,6 @@ export const ja: Strings = {
 
   textFiles: "テキスト",
   formats: { docx: "Word", txt: "プレーンテキスト", md: "Markdown" },
-  fileMenu: "ファイル",
   minimize: "最小化",
   maximize: "最大化",
   close: "閉じる",

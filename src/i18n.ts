@@ -72,7 +72,6 @@ export function translatePage() {
   // The full tag, so Chinese and Japanese characters get the right shapes.
   document.documentElement.lang = locale;
   const set = (id: string, attr: string, value: string) => document.getElementById(id)?.setAttribute(attr, value);
-  set("title", "title", t.fileMenu);
   set("win-min", "aria-label", t.minimize);
   set("win-max", "aria-label", t.maximize);
   set("win-close", "aria-label", t.close);

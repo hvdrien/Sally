@@ -29,7 +29,6 @@ export const fr = {
 
   textFiles: "Texte",
   formats: { docx: "Word", txt: "Texte brut", md: "Markdown" },
-  fileMenu: "Fichier",
   minimize: "Réduire",
   maximize: "Agrandir",
   close: "Fermer",

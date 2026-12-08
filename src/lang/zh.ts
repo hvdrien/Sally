@@ -31,7 +31,6 @@ export const zh: Strings = {
 
   textFiles: "文本",
   formats: { docx: "Word", txt: "纯文本", md: "Markdown" },
-  fileMenu: "文件",
   minimize: "最小化",
   maximize: "最大化",
   close: "关闭",

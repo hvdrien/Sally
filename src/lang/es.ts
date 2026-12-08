@@ -31,7 +31,6 @@ export const es: Strings = {
 
   textFiles: "Texto",
   formats: { docx: "Word", txt: "Texto sin formato", md: "Markdown" },
-  fileMenu: "Archivo",
   minimize: "Minimizar",
   maximize: "Maximizar",
   close: "Cerrar",

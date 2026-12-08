@@ -1,6 +1,7 @@
 // Sally's tiny "markdown": titles, italics (and bold, if a file already has some),
 // and scene breaks. The file keeps the plain characters; the screen hides them.
 
+import { searchPanelOpen } from "@codemirror/search";
 import { EditorState, Range } from "@codemirror/state";
 import {
   Decoration,
@@ -45,7 +46,10 @@ const emphMarks: Record<number, Decoration> = {
   3: Decoration.mark({ class: "cm-em cm-strong" }),
 };
 
-function touches(state: EditorState, from: number, to: number) {
+/** Is the caret there? (A search going through the text doesn't count: the
+    markers would pop up at each match and push the text around.) */
+function touches({ state, hasFocus }: EditorView, from: number, to: number) {
+  if (!hasFocus && searchPanelOpen(state)) return false;
   return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
 }
 
@@ -62,7 +66,7 @@ function build(view: EditorView): DecorationSet {
 
       if (SCENE_RE.test(text)) {
         out.push(sceneLine.range(line.from));
-        if (touches(state, line.from, line.to)) out.push(markerShown.range(line.from, line.to));
+        if (touches(view, line.from, line.to)) out.push(markerShown.range(line.from, line.to));
         else out.push(Decoration.replace({ widget: sceneWidget }).range(line.from, line.to));
         continue;
       }
@@ -73,7 +77,7 @@ function build(view: EditorView): DecorationSet {
         // The "#" stays hidden; it only shows, faintly and in the margin,
         // while the caret is on the title (so it can still be edited).
         const end = line.from + h[0].length;
-        out.push((touches(state, line.from, line.to) ? headingMark : hide).range(line.from, end));
+        out.push((touches(view, line.from, line.to) ? headingMark : hide).range(line.from, end));
       }
 
       EMPH_RE.lastIndex = 0;
@@ -82,7 +86,7 @@ function build(view: EditorView): DecorationSet {
         const start = line.from + m.index!;
         const end = start + m[0].length;
         const n = marker.length;
-        const shown = touches(state, start, end);
+        const shown = touches(view, start, end);
         out.push((shown ? markerShown : hide).range(start, start + n));
         out.push(emphMarks[n].range(start + n, end - n));
         out.push((shown ? markerShown : hide).range(end - n, end));

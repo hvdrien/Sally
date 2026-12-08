@@ -11,6 +11,7 @@ import "./style.css";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, placeholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -32,6 +33,7 @@ import {
 } from "./settings";
 import { icon, IconName } from "./icons";
 import { customScrollbar } from "./scrollbar";
+import { setTip, tooltips } from "./tooltip";
 import { rightDragMovesWindow } from "./windrag";
 import { Heading, headings, markup, toggleItalic } from "./markup";
 import { focusSentence } from "./focus";
@@ -707,6 +709,8 @@ translatePage();
 $("chev").innerHTML = icon("chevron-down");
 customScrollbar(view.scrollDOM, view.contentDOM);
 rightDragMovesWindow();
+tooltips();
+void getVersion().then((v) => setTip($("title"), `Sally ${v}`));
 
 // ============================================================ start
 

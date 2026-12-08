@@ -9,11 +9,13 @@ A quieter page: the interface only shows up where you need it, and moving throug
 ### Added
 - **Chapters from the keyboard**: Ctrl+Page Down goes to the next chapter or part. Ctrl+Page Up goes back to the start of the current one, then to the one before.
 - **Word count of a selection**: select a passage and the count at the bottom right becomes its own, live as you drag.
+- **Sally's version**: rest the mouse on the file name at the top.
 
 ### Changed
 - **The interface comes back by area.** Once you start writing, the title bar and the chapters only return when the mouse goes near them. The word count, which is only there to be read, returns as soon as the mouse moves.
 - **A new chapter list.** Go to the marks on the left: they spread out and each gets its title, while the page fades softly underneath. A list too long for the window opens on the current chapter.
 - **Even chapter marks**: all the same length, shorter for parts. The current one stands out by its colour alone.
+- **New tooltips**, in Sally's own style instead of the system's.
 
 ### Removed
 - The floating card around the chapter list.
@@ -21,6 +23,7 @@ A quieter page: the interface only shows up where you need it, and moving throug
 ### Fixed
 - The fade at the top of the page now goes away while you write, like the rest of the interface.
 - In Centred mode, jumping to a distant chapter could land off target.
+- Searching no longer makes the text shift, in italics most of all.
 
 ## 1.0.1
 
