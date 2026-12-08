@@ -35,6 +35,7 @@ Tout est dans la **[dernière version](../../releases/latest)**. Une fois instal
 | **Ctrl+O** | Ouvrir un fichier |
 | **Ctrl+E** | Exporter : Word (.docx), texte brut (.txt) ou Markdown (.md), au choix dans la fenêtre d'enregistrement |
 | **Ctrl+F** / **Ctrl+H** | Rechercher et remplacer (Échap pour fermer) |
+| **Ctrl+Page↑** / **Ctrl+Page↓** | Chapitre précédent / suivant |
 | **Ctrl+I** | Italique |
 | **Ctrl+=** / **Ctrl+−** / **Ctrl+0** | Taille du texte |
 | **Ctrl+L** | Largeur : étroit, moyen, large |
@@ -51,9 +52,10 @@ Tout le reste (orthographe, police, taille, largeur, thème) est dans le petit m
 
 ## Écrire
 
-- `# Titre` : un chapitre (le `#` reste caché, sauf quand le curseur est sur le titre). `## Titre` : une partie. Ils apparaissent dans les traits à gauche ; survole-les pour naviguer.
+- `# Titre` : un chapitre (le `#` reste caché, sauf quand le curseur est sur le titre). `## Titre` : une partie. Ils apparaissent dans les traits à gauche ; survole-les pour naviguer, ou Ctrl+Page↑ / Ctrl+Page↓.
 - `*texte*` : italique (ou Ctrl+I). Les astérisques disparaissent quand le curseur n'est pas dessus.
 - `***` seul sur une ligne : un changement de scène.
+- Sélectionne un passage : le compteur en bas à droite donne son nombre de mots.
 - La typographie se fait toute seule, dans la langue de l’ordinateur :
   - français : `'` → `’`, `"` → `« »`, espaces fines avant `! ? ;`, `...` → `…`, `--` → `—`, et `- ` en début de ligne → tiret de dialogue ;
   - anglais : `' "` → `‘ ’ “ ”` ;

@@ -341,7 +341,7 @@ body.searching #toast {
 
 /* ---------------------------------------------------------------- chrome */
 
-/* The page fades out under the top edge. Always there, even while typing. */
+/* The page fades out under the top edge. */
 #topfade {
   position: fixed;
   top: 0;
@@ -353,18 +353,21 @@ body.searching #toast {
   pointer-events: none;
 }
 
+/* What shows up when: see "out of the way" in main.ts. Quick to come, slow to go. */
+#topfade,
 #bar,
 #status,
 #outline {
-  transition: opacity 0.4s ease;
+  transition: opacity 0.18s ease;
 }
 
-body.typing #bar,
-body.typing #status,
-body.typing #outline,
+body.writing:not(.near-bar):not(:has(#title.open)) :is(#bar, #topfade),
+body.writing:not(.near-outline) #outline,
+body.typing:not(.picked) #status,
 body.typing #scrollbar {
   opacity: 0;
   pointer-events: none;
+  transition-duration: 0.4s;
 }
 
 body.typing,
@@ -517,7 +520,8 @@ body.typing * {
   background: var(--line);
 }
 
-/* chapter outline */
+/* chapter outline: small marks on the left edge. Near them, they spread out and
+   each one gets its title; the page fades under the list, as it does at the top. */
 #outline {
   position: fixed;
   left: 0;
@@ -529,83 +533,104 @@ body.typing * {
 #outline[hidden] {
   display: none;
 }
-#ticks {
+#outline::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -100vh;
+  bottom: -100vh;
+  left: 0;
+  right: -64px;
+  background:
+    linear-gradient(var(--bg), var(--bg)) 0 0 / calc(100% - 64px) 100% no-repeat,
+    linear-gradient(to right, var(--fade)) 100% 0 / 64px 100% no-repeat;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+#toc {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 70vh;
+  width: max-content;
+  max-width: 14px;
+  max-height: 76vh;
   overflow: hidden;
-  transition: opacity 0.2s;
+  scrollbar-width: none;
+  transition: max-width 0s 0.12s; /* the titles fade out first, then it folds */
 }
-.tick {
+#toc button {
+  flex: 0 1 10px;
+  min-height: 4px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  font: 13px / 1 var(--ui);
+  color: var(--muted);
+  cursor: pointer;
+  transition: flex-basis 0.2s ease 0.12s, flex-shrink 0s 0.12s, color 0.12s ease;
+}
+#toc .tick {
+  flex: none;
   width: 14px;
   height: 2px;
   border-radius: 1px;
-  background: var(--muted);
+  background: linear-gradient(currentColor, currentColor) 0 0 / 100% 100% no-repeat;
   opacity: 0.45;
-  transition: width 0.2s, opacity 0.2s;
+  transition: opacity 0.12s ease;
 }
-.tick.l2 {
-  width: 8px;
+#toc .l2 .tick {
+  background-size: 8px 100%;
 }
-.tick.on {
-  width: 20px;
-  opacity: 1;
-  background: var(--fg);
-}
-#toc {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  min-width: 220px;
-  max-width: 320px;
-  max-height: 72vh;
-  overflow: auto;
-  scrollbar-width: none;
-  padding: 8px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-8px, -50%);
-  transition: opacity 0.18s, transform 0.18s;
-}
-#outline:hover #toc {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(0, -50%);
-}
-#outline:hover #ticks {
-  opacity: 0;
-}
-#toc button {
-  display: block;
-  width: 100%;
-  padding: 5px 10px;
-  background: none;
-  border: none;
-  border-radius: 6px;
-  text-align: left;
-  font: 13.5px var(--ui);
-  color: var(--muted);
-  white-space: nowrap;
+#toc .name {
+  min-width: 0;
+  padding: 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.1s ease;
 }
-#toc button.l2 {
-  padding-left: 22px;
-  font-size: 12.5px;
+#toc .l2 .name {
+  padding-left: 12px;
 }
+#toc button.on,
 #toc button:hover {
-  background: var(--faint);
   color: var(--fg);
 }
-#toc button.on {
-  color: var(--fg);
-  font-weight: 600;
+#toc button.on .tick,
+#toc button:hover .tick {
+  opacity: 1;
+}
+
+#outline:hover::before,
+#outline:hover .name {
+  opacity: 1;
+}
+#outline:hover #toc {
+  max-width: 280px;
+  overflow: hidden auto;
+  transition-delay: 0s;
+}
+#outline:hover .name {
+  transition-duration: 0.2s;
+}
+#outline:hover #toc button {
+  flex: 0 0 26px;
+  transition-delay: 0s;
+}
+#toc.long {
+  transition: max-width 0s 0.12s, padding 0s 0.12s;
+}
+#toc.long button {
+  transition-duration: 0s, 0s, 0.12s;
+}
+#outline:hover #toc.long {
+  padding-block: 16px;
+  mask-image: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent);
 }
 
 /* scrollbar (see scrollbar.ts) */

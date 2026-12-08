@@ -35,7 +35,7 @@ import { customScrollbar } from "./scrollbar";
 import { rightDragMovesWindow } from "./windrag";
 import { Heading, headings, markup, toggleItalic } from "./markup";
 import { focusSentence } from "./focus";
-import { centerCaret, typewriter } from "./typewriter";
+import { cancelGlide, centerCaret, typewriter } from "./typewriter";
 import { isWritingKey, soundForKey, soundForKeyUp, warmSounds } from "./sounds";
 import { elfFilter, internal } from "./elf";
 import { typography } from "./typography";
@@ -122,6 +122,7 @@ function extensions() {
       if (u.selectionSet || u.docChanged) {
         scheduleCursorSave();
         updateCurrentChapter();
+        scheduleCount();
       }
     }),
     EditorView.domEventHandlers({
@@ -211,6 +212,7 @@ async function load(path: string) {
   view.setState(EditorState.create({ doc, selection: { anchor }, extensions: extensions() }));
 
   pushRecent(path);
+  document.body.classList.remove("writing");
   $("title-name").textContent = stem(path);
   void win.setTitle(`${stem(path)} — Sally`);
   lastHeadings = "";
@@ -318,9 +320,27 @@ function scheduleStats() {
   statsTimer = window.setTimeout(refreshStats, 300);
 }
 
+let totalWords = 0;
+let countTimer = 0;
+
+// The words of the selection, or of the whole text when nothing is selected.
+// (Not while searching: the selection is only the match then.)
+function showCount() {
+  countTimer = 0;
+  const { main } = view.state.selection;
+  const picked = !main.empty && !searchPanelOpen(view.state);
+  $("count").textContent = t.words(picked ? countWords(view.state.sliceDoc(main.from, main.to)) : totalWords);
+  document.body.classList.toggle("picked", picked);
+}
+
+// Follows the mouse while the selection is being dragged.
+function scheduleCount() {
+  if (!countTimer) countTimer = window.setTimeout(showCount, 30);
+}
+
 function refreshStats() {
-  const words = countWords(view.state.doc.toString());
-  $("count").textContent = t.words(words);
+  totalWords = countWords(view.state.doc.toString());
+  showCount();
 
   outline = headings(view.state);
   const key = JSON.stringify(outline.map((h) => [h.level, h.text]));
@@ -334,21 +354,23 @@ function refreshStats() {
 function renderOutline() {
   const nav = $("outline");
   nav.hidden = outline.length === 0;
-  const ticks = $("ticks");
   const toc = $("toc");
-  ticks.replaceChildren();
   toc.replaceChildren();
   outline.forEach((h, i) => {
-    const tick = document.createElement("div");
-    tick.className = `tick l${h.level}`;
-    ticks.appendChild(tick);
     const b = document.createElement("button");
+    b.type = "button";
     b.className = `l${h.level}`;
-    b.textContent = h.text || t.untitled;
+    const tick = document.createElement("span");
+    tick.className = "tick";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = h.text || t.untitled;
+    b.append(tick, name);
     b.onclick = () => goToHeading(i);
     toc.appendChild(b);
   });
   currentChapter = -2;
+  markLong();
 }
 
 let currentChapter = -2;
@@ -358,21 +380,41 @@ function updateCurrentChapter() {
   for (let i = 0; i < outline.length && outline[i].pos <= head; i++) idx = i;
   if (idx === currentChapter) return;
   currentChapter = idx;
-  const ticks = $("ticks").children;
   const items = $("toc").children;
-  for (let i = 0; i < ticks.length; i++) {
-    ticks[i].classList.toggle("on", i === idx);
-    items[i].classList.toggle("on", i === idx);
-  }
+  for (let i = 0; i < items.length; i++) items[i].classList.toggle("on", i === idx);
 }
 
+// A list too long for the window (it scrolls, and spreads out without
+// animation: see style.css) opens on the current chapter.
+const markLong = () => $("toc").classList.toggle("long", outline.length * 26 > window.innerHeight * 0.76);
+window.addEventListener("resize", markLong);
+$("outline").addEventListener("mouseenter", () => {
+  const toc = $("toc");
+  const on = toc.querySelector<HTMLElement>(".on");
+  if (on) toc.scrollTop = on.offsetTop - toc.clientHeight / 2;
+});
+
 function goToHeading(i: number) {
-  const h = outline[i];
-  if (!h) return;
-  const line = view.state.doc.lineAt(h.pos);
+  if (outline[i]) goToLine(outline[i].pos);
+}
+
+/** Back: the start of this chapter, or the previous one if already there. */
+function jumpChapter(dir: 1 | -1) {
+  const here = view.state.doc.lineAt(view.state.selection.main.head).from;
+  const list = headings(view.state);
+  const h = dir > 0 ? list.find((h) => h.pos > here) : list.filter((h) => h.pos < here).pop();
+  if (h) goToLine(h.pos);
+}
+
+function goToLine(pos: number) {
+  const line = view.state.doc.lineAt(pos);
+  // Centred mode jumps there too, then adjusts: gliding that far over lines
+  // not measured yet would stop short.
+  cancelGlide();
+  const yMargin = settings.typewriter ? view.scrollDOM.clientHeight * 0.4 : 120;
   view.dispatch({
     selection: { anchor: line.to },
-    effects: settings.typewriter ? [] : EditorView.scrollIntoView(line.from, { y: "start", yMargin: 120 }),
+    effects: EditorView.scrollIntoView(line.from, { y: "start", yMargin }),
   });
   if (settings.typewriter) centerCaret(view);
   view.focus();
@@ -473,6 +515,8 @@ window.addEventListener(
         case "h": run = () => openReplace(view); break;
         case "0": case "à": run = actions.sizeReset; break;
         case "l": run = actions.width; break;
+        case "pageup": run = () => jumpChapter(-1); break;
+        case "pagedown": run = () => jumpChapter(1); break;
         case "t": run = actions.theme; break;
         case "r": case "p": case "g": case "j": case "u": run = () => {}; break; // swallow browser shortcuts
       }
@@ -499,17 +543,39 @@ window.addEventListener(
   true,
 );
 
-// ============================================================ chrome: hide while typing
+// ============================================================ chrome: out of the way
+
+// Everything is there when a file opens. From the first key ("writing"), the
+// title bar and the chapters only come back when the mouse goes near them; the
+// word count, which is only there to be read, comes back as soon as it moves.
 
 function startTyping() {
-  if (!document.body.classList.contains("typing")) document.body.classList.add("typing");
+  const { classList } = document.body;
+  if (classList.contains("typing")) return;
+  classList.add("typing", "writing");
+  classList.remove("near-bar", "near-outline");
 }
+
+const NEAR = 36; // px around an element
+function isNear(id: string, x: number, y: number) {
+  const r = $(id).getBoundingClientRect();
+  return x >= r.left - NEAR && x <= r.right + NEAR && y >= r.top - NEAR && y <= r.bottom + NEAR;
+}
+function reveal(x: number, y: number) {
+  document.body.classList.toggle("near-bar", isNear("bar", x, y));
+  document.body.classList.toggle("near-outline", isNear("outline", x, y));
+}
+document.documentElement.addEventListener("mouseleave", () =>
+  document.body.classList.remove("near-bar", "near-outline"),
+);
+
 let lastMouse = { x: -1, y: -1 };
 window.addEventListener("mousemove", (e) => {
   // ignore tiny jitters so a resting hand doesn't bring the interface back
   if (Math.abs(e.screenX - lastMouse.x) + Math.abs(e.screenY - lastMouse.y) < 4) return;
   lastMouse = { x: e.screenX, y: e.screenY };
   document.body.classList.remove("typing");
+  reveal(e.clientX, e.clientY);
 });
 
 // ============================================================ title bar & menu

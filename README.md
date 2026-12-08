@@ -49,6 +49,7 @@ All in the **[latest release](../../releases/latest)**. Once installed, Sally up
 | **Ctrl+O** | Open a file |
 | **Ctrl+E** | Export: Word (.docx), plain text (.txt) or Markdown (.md), picked in the save dialog |
 | **Ctrl+F** / **Ctrl+H** | Find and replace (Esc to close) |
+| **Ctrl+Page Up** / **Ctrl+Page Down** | Previous / next chapter |
 | **Ctrl+I** | Italic |
 | **Ctrl+=** / **Ctrl+−** / **Ctrl+0** | Text size |
 | **Ctrl+L** | Width: narrow, medium, wide |
@@ -68,6 +69,7 @@ Everything else (spelling, font, size, width, theme) is in the small menu that o
 - `# Title`: a chapter (the `#` stays hidden unless the cursor is on the title). `## Title`: a part.
 - `*text*`: italic (or Ctrl+I). The asterisks disappear when the cursor is elsewhere.
 - `***` alone on a line: a scene break.
+- Select a passage: the count at the bottom right gives its number of words.
 - Typography follows the computer's language:
   - English: `' "` → `‘ ’ “ ”`;
   - French: `'` → `’`, `"` → `« »`, thin spaces before `! ? ;`, `...` → `…`, `--` → `—`, and `- ` at the start of a line → dialogue dash;
