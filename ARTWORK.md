@@ -2,7 +2,7 @@
 
 [Version française plus bas](#lillustration-de-sally)
 
-The Sally character ("Silly Sally"), her drawings and animations, and Sally's icons, in every version including earlier ones, are © 2026 hvdrien. **All rights reserved.** They are not covered by the MIT License that applies to the rest of this repository.
+The Sally character ("Silly Sally"), her drawings and animations, and Sally's icons, in every version including earlier ones, are © 2026 Hadrien "hvdrien" Verrecchia. **All rights reserved.** They are not covered by the MIT License that applies to the rest of this repository.
 
 That means these files:
 
@@ -21,7 +21,7 @@ For any other use, open an issue on this repository and ask.
 
 ## L'illustration de Sally
 
-Le personnage de Sally (« Silly Sally »), ses dessins et animations, et les icônes de Sally, dans toutes leurs versions y compris les anciennes, sont © 2026 hvdrien. **Tous droits réservés.** Ils ne sont pas couverts par la licence MIT qui s'applique au reste de ce dépôt.
+Le personnage de Sally (« Silly Sally »), ses dessins et animations, et les icônes de Sally, dans toutes leurs versions y compris les anciennes, sont © 2026 Hadrien "hvdrien" Verrecchia. **Tous droits réservés.** Ils ne sont pas couverts par la licence MIT qui s'applique au reste de ce dépôt.
 
 Cela concerne ces fichiers :
 
