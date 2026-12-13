@@ -6,6 +6,7 @@ Each version, newest first. The release notes on GitHub are made from this file.
 
 ### Changed
 - **Ctrl+A in two steps**: once for the paragraph, again for the whole text. The page stays still, and Esc puts the cursor back where it was.
+- **A new icon for Sally.**
 
 ## 1.1.0
 
