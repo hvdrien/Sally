@@ -20,6 +20,10 @@ export const fr = {
 
   elfBlocked: "Hemingway : F9 pour l’enlever",
   cantSave: (e: unknown) => `Impossible d’enregistrer : ${e}`,
+  closeUnsaved: (backedUp: boolean): string =>
+    backedUp
+      ? "Le texte n’a pas pu être enregistré, mais une copie de secours est faite. Fermez à nouveau pour quitter."
+      : "Le texte n’a pas pu être enregistré ni copié en secours. Copiez-le ailleurs, ou fermez à nouveau pour quitter sans l’enregistrer.",
   cantOpen: (e: unknown) => `Impossible d’ouvrir : ${e}`,
   gone: "Ce fichier n’existe plus.",
   reloaded: "Fichier rechargé : il a été modifié ailleurs.",

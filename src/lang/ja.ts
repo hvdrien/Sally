@@ -22,6 +22,10 @@ export const ja: Strings = {
 
   elfBlocked: "Hemingway：F9 で解除",
   cantSave: (e: unknown) => `保存できませんでした：${e}`,
+  closeUnsaved: (backedUp: boolean) =>
+    backedUp
+      ? "テキストを保存できませんでしたが、バックアップは作成しました。もう一度閉じると終了します。"
+      : "テキストを保存もバックアップもできませんでした。別の場所にコピーするか、もう一度閉じて保存せずに終了してください。",
   cantOpen: (e: unknown) => `開けませんでした：${e}`,
   gone: "このファイルはもう存在しません。",
   reloaded: "再読み込みしました：別の場所で変更されています。",

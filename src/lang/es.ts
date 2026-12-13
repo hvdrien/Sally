@@ -22,6 +22,10 @@ export const es: Strings = {
 
   elfBlocked: "Hemingway: F9 para quitarlo",
   cantSave: (e: unknown) => `No se pudo guardar: ${e}`,
+  closeUnsaved: (backedUp: boolean) =>
+    backedUp
+      ? "No se pudo guardar el texto, pero se hizo una copia de seguridad. Cierra de nuevo para salir."
+      : "No se pudo guardar ni respaldar el texto. Cópialo en otro lugar, o cierra de nuevo para salir sin guardar.",
   cantOpen: (e: unknown) => `No se pudo abrir: ${e}`,
   gone: "Este archivo ya no existe.",
   reloaded: "Archivo recargado: se modificó en otro lugar.",

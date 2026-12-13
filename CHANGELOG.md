@@ -8,6 +8,9 @@ Each version, newest first. The release notes on GitHub are made from this file.
 - **Ctrl+A in two steps**: once for the paragraph, again for the whole text. The page stays still, and Esc puts the cursor back where it was.
 - **A new icon for Sally.**
 
+### Fixed
+- **Closing never loses your text.** If Sally can't save when you close it, it stays open with the text on screen and says whether a backup was made. Close again to quit anyway. A pending update waits until the text is safely saved.
+
 ## 1.1.0
 
 A quieter page: the interface only shows up where you need it, and moving through chapters gets easier.

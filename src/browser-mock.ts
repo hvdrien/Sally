@@ -60,11 +60,21 @@ function store(f: Files) {
   localStorage.setItem(KEY, JSON.stringify(f));
 }
 
+// To try a failing disk: localStorage["sally.mockfail"] = "save" (writing fails)
+// or "all" (writing and backups fail).
+const failing = (what: "save" | "backup") => {
+  const fail = localStorage.getItem("sally.mockfail");
+  return fail === "all" || fail === what;
+};
+
 export function installBrowserMock() {
   mockWindows("main");
   mockIPC((cmd, args) => {
     const a = (args ?? {}) as Record<string, string>;
     const f = files();
+    if (cmd === "write_text" && failing("save")) throw "disque plein (simulation)";
+    if (cmd === "backup" && failing("backup"))
+      throw "disque plein (simulation)";
     switch (cmd) {
       case "read_text":
         if (!(a.path in f)) throw "introuvable";
@@ -98,10 +108,12 @@ export function installBrowserMock() {
       case "plugin:window|is_fullscreen":
       case "plugin:window|is_maximized":
         return false;
-      case "plugin:event|listen":
-        return Math.floor(Math.random() * 1e6);
+      case "plugin:window|destroy":
+        // A close went through: the page stands in for the window that is gone.
+        (window as unknown as { sallyClosed: boolean }).sallyClosed = true;
+        return null;
       default:
         return null;
     }
-  });
+  }, { shouldMockEvents: true });
 }

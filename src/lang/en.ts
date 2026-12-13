@@ -22,6 +22,10 @@ export const en: Strings = {
 
   elfBlocked: "Hemingway: F9 to turn it off",
   cantSave: (e: unknown) => `Couldn’t save: ${e}`,
+  closeUnsaved: (backedUp: boolean) =>
+    backedUp
+      ? "Couldn’t save the text, but a backup was made. Close again to quit."
+      : "Couldn’t save or back up the text. Copy it somewhere else, or close again to quit without saving.",
   cantOpen: (e: unknown) => `Couldn’t open: ${e}`,
   gone: "This file no longer exists.",
   reloaded: "File reloaded: it was changed elsewhere.",

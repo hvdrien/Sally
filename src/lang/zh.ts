@@ -22,6 +22,10 @@ export const zh: Strings = {
 
   elfBlocked: "Hemingway：按 F9 关闭",
   cantSave: (e: unknown) => `无法保存：${e}`,
+  closeUnsaved: (backedUp: boolean) =>
+    backedUp
+      ? "无法保存文本，但已创建备份。再次关闭即可退出。"
+      : "无法保存或备份文本。请将其复制到别处，或再次关闭以不保存退出。",
   cantOpen: (e: unknown) => `无法打开：${e}`,
   gone: "此文件已不存在。",
   reloaded: "已重新加载：文件在别处被修改。",

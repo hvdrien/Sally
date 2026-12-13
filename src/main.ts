@@ -158,6 +158,10 @@ let lastSaved = ""; // what is on disk, as far as we know
 let lastBackup = "";
 let saveTimer = 0;
 let saving: Promise<void> = Promise.resolve();
+let closeWarnedFor: string | null = null; // the text we warned about, if any
+
+/** True when the text on screen is not what is on disk. */
+const unsaved = () => !!current && docText() !== lastSaved;
 
 const docText = () => view.state.doc.sliceString(0, undefined, eol);
 
@@ -188,15 +192,18 @@ function stamp(d = new Date()) {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
 }
 
-async function backupNow() {
-  if (!current) return;
+/** Whether the text on screen is now safe in a backup. */
+async function backupNow(): Promise<boolean> {
+  if (!current) return true;
   const text = docText();
-  if (text === lastBackup) return;
+  if (text === lastBackup) return true;
   try {
     await invoke("backup", { path: current, content: text, stamp: stamp() });
     lastBackup = text;
+    return true;
   } catch {
     /* a failed backup must never get in the way of writing */
+    return false;
   }
 }
 setInterval(() => void backupNow(), 10 * 60 * 1000);
@@ -693,10 +700,23 @@ async function fetchUpdate() {
 }
 setTimeout(() => void fetchUpdate(), 5000);
 
-void win.onCloseRequested(async () => {
+// If the text could not be written, the first close keeps Sally open with the
+// text on screen and says why; closing again quits anyway. The update waits for
+// a close where everything is safely on disk.
+void win.onCloseRequested(async (event) => {
   await save();
-  await backupNow();
   if (current) saveCursor(current, view.state.selection.main.head);
+  if (unsaved()) {
+    const backedUp = await backupNow();
+    // Warn again whenever the text has changed since the last warning.
+    if (closeWarnedFor !== docText()) {
+      closeWarnedFor = docText();
+      event.preventDefault();
+      toast(t.closeUnsaved(backedUp), 10000);
+    }
+    return;
+  }
+  await backupNow();
   if (readyUpdate) await readyUpdate.install({ restartAfterInstall: false }).catch(() => {});
 });
 

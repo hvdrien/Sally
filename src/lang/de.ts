@@ -22,6 +22,10 @@ export const de: Strings = {
 
   elfBlocked: "Hemingway: F9 zum Ausschalten",
   cantSave: (e: unknown) => `Speichern fehlgeschlagen: ${e}`,
+  closeUnsaved: (backedUp: boolean) =>
+    backedUp
+      ? "Der Text konnte nicht gespeichert werden, aber eine Sicherung wurde angelegt. Erneut schließen zum Beenden."
+      : "Der Text konnte weder gespeichert noch gesichert werden. Kopiere ihn woandershin oder schließe erneut, um ohne Speichern zu beenden.",
   cantOpen: (e: unknown) => `Öffnen fehlgeschlagen: ${e}`,
   gone: "Diese Datei existiert nicht mehr.",
   reloaded: "Datei neu geladen: Sie wurde anderswo geändert.",
