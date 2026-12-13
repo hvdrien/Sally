@@ -170,4 +170,4 @@ Built with Tauri 2, CodeMirror 6 and TypeScript, without a framework. Fonts: Int
 
 ## License
 
-[MIT](LICENSE)
+The code is under the [MIT](LICENSE) license. The Sally character, her drawings and the icons are not: they are all rights reserved ([ARTWORK.md](ARTWORK.md)).

@@ -171,4 +171,4 @@ Fait avec Tauri 2, CodeMirror 6 et TypeScript, sans framework. Polices : Inter, 
 
 ## Licence
 
-[MIT](LICENSE)
+Le code est sous licence [MIT](LICENSE). Le personnage de Sally, ses dessins et les icônes ne le sont pas : tous droits réservés ([ARTWORK.md](ARTWORK.md)).
