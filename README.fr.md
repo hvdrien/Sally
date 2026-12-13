@@ -1,14 +1,30 @@
-# Sally
+<p align="center">
+  <img src="docs/images/sally.svg" width="320" alt="Sally.">
+</p>
 
-**Un éditeur de texte gratuit et open source, ultra minimaliste, pour écrire de la fiction. Pour écrire, juste écrire.**
+<p align="center">
+  <b>Un éditeur de texte gratuit et open source, ultra minimaliste, pour écrire de la fiction.</b><br>
+  Pour écrire, juste écrire.
+</p>
 
-Sally ouvre toujours le dernier fichier, là où tu t'étais arrêté. Elle enregistre toute seule.
-Pas de panneau de réglages, pas de distractions.
-Sally parle la langue de ton ordinateur (français, anglais, espagnol, allemand, italien, portugais, japonais ou chinois), se rouvre à la même place, à la même taille, et se met à jour toute seule quand tu la fermes.
+<p align="center">
+  <a href="../../releases/latest"><b>Télécharger</b></a> ·
+  <a href="#ce-que-fait-sally">Ce que fait Sally</a> ·
+  <a href="#raccourcis">Raccourcis</a> ·
+  <a href="#mes-fichiers-et-les-sauvegardes">Tes fichiers</a> ·
+  <a href="README.md">English version</a>
+</p>
 
-![Sally, thème clair](docs/images/light.png)
+<br>
 
-[English version](README.md)
+Sally ouvre toujours le dernier fichier, là où tu t'étais arrêté, et enregistre toute seule. Pas de panneau de réglages, pas de barre latérale, pas de distractions : une page, ton texte et un compteur de mots.
+
+<table>
+  <tr>
+    <td><img src="docs/images/light.png" alt="Sally, thème clair"></td>
+    <td><img src="docs/images/dark.png" alt="Sally, thème sombre"></td>
+  </tr>
+</table>
 
 ## Télécharger
 
@@ -20,12 +36,37 @@ Sally parle la langue de ton ordinateur (français, anglais, espagnol, allemand,
 
 Tout est dans la **[dernière version](../../releases/latest)**. Une fois installée, Sally se met à jour toute seule : elle télécharge la nouvelle version en arrière-plan et l'installe quand tu la fermes.
 
-> **État :** 1.x, testée sur Windows. Les versions macOS et Linux sont construites à partir du même code mais n'ont pas encore été essayées sur une vraie machine : les retours sont bienvenus.
+> [!NOTE]
+> **1.x, testée sur Windows.** Les versions macOS et Linux sont construites à partir du même code mais n'ont pas encore été essayées sur une vraie machine : les retours sont bienvenus.
 
+> [!WARNING]
 > **Les installeurs ne sont pas encore signés.**
 > **Windows :** SmartScreen peut afficher *Windows a protégé votre ordinateur*. Clique sur *Informations complémentaires* → *Exécuter quand même*.
 > **macOS :** si Sally « ne peut pas être ouverte » ou « est endommagée », clic droit sur l'app → *Ouvrir*, ou lance une fois `xattr -cr /Applications/Sally.app`.
 > Chaque version donne le SHA-256 de ses fichiers (`Get-FileHash` sous Windows, `shasum -a 256` sous macOS).
+
+## Ce que fait Sally
+
+**Ne jamais perdre un mot**
+- **Se rouvre là où tu t'es arrêté** : même fichier, même endroit, même taille de fenêtre.
+- **Enregistre toute seule**, et garde 60 copies datées de chaque fichier. Si l'enregistrement échoue, Sally ne se ferme pas sans te prévenir.
+- **De simples fichiers `.md`** : Obsidian, ou n'importe quel éditeur, les lit tels quels.
+
+**Écrire**
+- **Chapitres** : `# Titre` commence un chapitre, `## Titre` une partie. Ils apparaissent en petits traits à gauche ; survole-les pour naviguer.
+- **La typographie se fait toute seule**, dans la langue de l'ordinateur : guillemets, tirets, points de suspension, espaces fines…
+- **Orthographe** (éteinte par défaut) : le correcteur de l'ordinateur souligne les fautes ; clic droit pour les suggestions.
+- **Exporter** (Ctrl+E) en Word, texte brut ou Markdown. Le Word est un manuscrit sobre : Times New Roman 12, interligne 1,5, alinéas, un chapitre par page, pages numérotées.
+
+**Rester dans le texte**
+- **Focus** (F6) : seule la phrase en cours reste nette.
+- **Centrée** (F7) : la ligne en cours reste au milieu de l'écran.
+- **Hemingway** (F9) : on avance, on ne peut pas effacer.
+- **Sons du clavier** (F8), enregistrés sur un vrai clavier mécanique. Seulement sur les touches d'écriture, jamais sur les touches multimédia.
+
+**À ta façon**
+- **Huit langues** : français, anglais, espagnol, allemand, italien, portugais, japonais et chinois, choisies d'après l'ordinateur. En japonais et en chinois, Sally compte les caractères au lieu des mots.
+- Thèmes clair et sombre, trois polices, trois largeurs.
 
 ## Raccourcis
 
@@ -65,30 +106,14 @@ Tout le reste (orthographe, police, taille, largeur, thème) est dans le petit m
   - japonais et chinois : rien, la méthode de saisie s’en charge déjà.
 - En japonais et en chinois, Sally compte les caractères au lieu des mots, et le mode Focus reconnaît `。！？`.
 
-Les fichiers sont de simples `.md` : Obsidian (et n'importe quel éditeur) les lit sans problème.
-
-![Sally, thème sombre](docs/images/dark.png)
-
-**Orthographe** (dans le menu, éteinte par défaut) : le correcteur de l'ordinateur souligne les fautes ; clic droit pour les suggestions.
-
-**Exporter** en Word donne un manuscrit sobre : Times New Roman 12, interligne 1,5, alinéas, un chapitre par page, pages numérotées.
-
-## Ajouter une langue
-
-Sally n’a qu’une cinquantaine de phrases à traduire, toutes dans `src/lang/` (un fichier par langue).
-
-1. Copier `src/lang/en.ts` sous le code de la langue (par exemple `nl.ts`) et traduire les textes.
-2. L’ajouter à `LANGS` et à `DEFAULT_REGION` dans `src/i18n.ts`.
-3. Si la langue a ses propres guillemets ou tirets, ajouter sa règle dans `src/typography.ts`.
-
-Pour essayer sans changer la langue de l’ordinateur : `npm run dev`, puis ouvrir `http://localhost:1420/?lang=nl`.
-
-## Où sont mes fichiers ? Comment retrouver une ancienne version ?
+## Mes fichiers et les sauvegardes
 
 - Au premier lancement : `Documents\Sally\Sans titre.md`.
-- Sauvegardes automatiques (toutes les 10 minutes, à l'ouverture et à la fermeture, 60 copies par fichier) :
-  `%APPDATA%\app.sally.editor\backups\` (colle ce chemin dans la barre de l'explorateur).
-  Un dossier par fichier, une copie par sauvegarde, nommée par sa date : `2026-12-06 14-32-05.md`.
+- Sauvegardes automatiques (toutes les 10 minutes, à l'ouverture et à la fermeture, 60 copies par fichier), un dossier par fichier, chaque copie nommée par sa date (`2026-12-06 14-32-05.md`) :
+  - Windows : `%APPDATA%\app.sally.editor\backups\` (colle ce chemin dans la barre de l'explorateur)
+  - macOS : `~/Library/Application Support/app.sally.editor/backups/`
+  - Linux : `~/.local/share/app.sally.editor/backups/`
+
   Pour revenir en arrière, ouvre la copie avec Sally (Ctrl+O) et recopie ce qu'il te faut.
 
 Les anciennes versions de Sally, et ce qui a changé dans chacune, sont dans [CHANGELOG.md](CHANGELOG.md) et les [releases](../../releases).
@@ -101,10 +126,28 @@ Prérequis : [Node.js](https://nodejs.org), [Rust](https://rustup.rs) et les [pr
 npm install
 npm run tauri dev      # l'appli, avec rechargement à chaud
 npm run dev            # juste l'éditeur dans un navigateur (fichiers simulés)
-npm run tauri build    # l'installeur Windows
+npm run tauri build    # l'installeur pour ton système
 ```
 
-### Publier une version
+<details>
+<summary><b>Ajouter une langue</b></summary>
+
+<br>
+
+Sally n’a qu’une cinquantaine de phrases à traduire, toutes dans `src/lang/` (un fichier par langue).
+
+1. Copier `src/lang/en.ts` sous le code de la langue (par exemple `nl.ts`) et traduire les textes.
+2. L’ajouter à `LANGS` et à `DEFAULT_REGION` dans `src/i18n.ts`.
+3. Si la langue a ses propres guillemets ou tirets, ajouter sa règle dans `src/typography.ts`.
+
+Pour essayer sans changer la langue de l’ordinateur : `npm run dev`, puis ouvrir `http://localhost:1420/?lang=nl`.
+
+</details>
+
+<details>
+<summary><b>Publier une version</b></summary>
+
+<br>
 
 1. Décrire la version en haut de `CHANGELOG.md` (`## 1.2.0`).
 2. Monter le numéro de version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json`.
@@ -120,8 +163,12 @@ Les mises à jour sont signées. À faire une seule fois :
 
 La clé privée ne doit jamais être commitée. Si elle est perdue, les versions déjà installées ne pourront plus se mettre à jour.
 
-Pile : Tauri 2, CodeMirror 6, TypeScript sans framework. Polices : Inter, Libertinus Serif, iA Writer Mono (SIL Open Font License). Icônes : `src/icons/`. Sons du clavier : « HMX Lotus », enregistré par ricecloud ASMR, pack [Mechvibes](https://mechvibes.com/sound-packs/hmx-lotus), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`src/keyboard/`).
+</details>
+
+## Crédits
+
+Fait avec Tauri 2, CodeMirror 6 et TypeScript, sans framework. Polices : Inter, Libertinus Serif, iA Writer Mono (SIL Open Font License). Sons du clavier : « HMX Lotus », enregistré par ricecloud ASMR, pack [Mechvibes](https://mechvibes.com/sound-packs/hmx-lotus), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`src/keyboard/`).
 
 ## Licence
 
-MIT
+[MIT](LICENSE)

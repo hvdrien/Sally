@@ -1,12 +1,30 @@
-# Sally
+<p align="center">
+  <img src="docs/images/sally.svg" width="320" alt="Sally.">
+</p>
 
-**A free, open-source and very minimal app for writing fiction. To write, just write.**
+<p align="center">
+  <b>A free, open-source and very minimal app for writing fiction.</b><br>
+  To write, just write.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>Download</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#shortcuts">Shortcuts</a> ·
+  <a href="#where-are-my-files">Your files</a> ·
+  <a href="README.fr.md">Version française</a>
+</p>
+
+<br>
 
 Sally always opens the last file, right where you left off, and saves on her own. No settings panel, no sidebar, no distractions: a page, your text and a word count.
 
-![Sally, light theme](docs/images/light.png)
-
-[Version française](README.fr.md)
+<table>
+  <tr>
+    <td><img src="docs/images/light.png" alt="Sally, light theme"></td>
+    <td><img src="docs/images/dark.png" alt="Sally, dark theme"></td>
+  </tr>
+</table>
 
 ## Download
 
@@ -18,8 +36,10 @@ Sally always opens the last file, right where you left off, and saves on her own
 
 All in the **[latest release](../../releases/latest)**. Once installed, Sally updates herself: she downloads the new version in the background and installs it when you close her.
 
-> **Status:** 1.x, tested on Windows. The macOS and Linux builds are made by the same code but have not been tried on a real machine yet: reports are welcome.
+> [!NOTE]
+> **1.x, tested on Windows.** The macOS and Linux builds come from the same code but have not been tried on a real machine yet: reports are welcome.
 
+> [!WARNING]
 > **The installers are not code-signed yet.**
 > **Windows:** SmartScreen may show *Windows protected your PC*. Click *More info* → *Run anyway*.
 > **macOS:** if Sally "cannot be opened" or "is damaged", right-click the app → *Open*, or run `xattr -cr /Applications/Sally.app` once.
@@ -27,19 +47,26 @@ All in the **[latest release](../../releases/latest)**. Once installed, Sally up
 
 ## Features
 
+**Never lose a word**
 - **Opens where you stopped**: same file, same place, same window size.
-- **Saves by itself**, and keeps 60 dated backups of each file.
+- **Saves by itself**, and keeps 60 dated backups of each file. If saving fails, Sally won't close without telling you.
+- **Plain `.md` files**: Obsidian, or any text editor, opens them as they are.
+
+**Write**
 - **Chapters**: `# Title` starts a chapter, `## Title` a part. They show up as small marks on the left; hover them to jump around.
 - **Typography as you type**, in your computer's language: curly quotes, dashes, ellipses, French non-breaking spaces…
-- **Focus** (F6): only the sentence you are writing stays sharp. **Centred** (F7): the current line stays in the middle of the screen. **Hemingway** (F9): forward only, no deleting.
-- **Keyboard sounds** (F8), from a real mechanical keyboard. They play on writing keys only, never on media keys.
 - **Spelling** (off by default): your computer's spell checker; right-click for suggestions.
 - **Export** (Ctrl+E) to Word, plain text or Markdown. The Word file is a sober manuscript: Times New Roman 12, 1.5 line spacing, indented paragraphs, one chapter per page, page numbers.
-- **Plain `.md` files**: Obsidian, or any text editor, opens them as they are.
+
+**Stay in the flow**
+- **Focus** (F6): only the sentence you are writing stays sharp.
+- **Centred** (F7): the current line stays in the middle of the screen.
+- **Hemingway** (F9): forward only, no deleting.
+- **Keyboard sounds** (F8), from a real mechanical keyboard. They play on writing keys only, never on media keys.
+
+**Your way**
 - **Eight languages**: English, French, Spanish, German, Italian, Portuguese, Japanese and Chinese, picked from the computer's settings. In Japanese and Chinese, Sally counts characters instead of words.
 - Light and dark themes, three fonts, three widths.
-
-![Sally, dark theme](docs/images/dark.png)
 
 ## Shortcuts
 
@@ -101,7 +128,10 @@ npm run dev            # just the editor in a browser (simulated files)
 npm run tauri build    # the installer for your system
 ```
 
-### Adding a language
+<details>
+<summary><b>Adding a language</b></summary>
+
+<br>
 
 Sally has about fifty sentences to translate, all in `src/lang/` (one file per language).
 
@@ -111,7 +141,12 @@ Sally has about fifty sentences to translate, all in `src/lang/` (one file per l
 
 To try it without changing the computer's language: `npm run dev`, then open `http://localhost:1420/?lang=nl`.
 
-### Releasing a version
+</details>
+
+<details>
+<summary><b>Releasing a version</b></summary>
+
+<br>
 
 1. Describe the version at the top of `CHANGELOG.md` (`## 1.2.0`).
 2. Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
@@ -126,6 +161,8 @@ Updates are signed. One-time setup:
 3. Add to the GitHub repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the content of `sally.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
 The private key must never be committed. If it is lost, the installed copies can no longer update.
+
+</details>
 
 ## Credits
 
