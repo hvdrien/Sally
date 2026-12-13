@@ -11,6 +11,7 @@ import {
   ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { beforeSelectAll } from "./select";
 
 export const HEADING_RE = /^(#{1,6})[ \t]+(?=\S)/;
 export const SCENE_RE = /^[ \t]*(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|⁂)[ \t]*$/;
@@ -46,11 +47,12 @@ const emphMarks: Record<number, Decoration> = {
   3: Decoration.mark({ class: "cm-em cm-strong" }),
 };
 
-/** Is the caret there? (A search going through the text doesn't count: the
-    markers would pop up at each match and push the text around.) */
+/** Is the caret there? (A search going through the text doesn't count, nor does
+    Ctrl+A: the markers would pop up all over and push the text around.) */
 function touches({ state, hasFocus }: EditorView, from: number, to: number) {
   if (!hasFocus && searchPanelOpen(state)) return false;
-  return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+  const before = state.field(beforeSelectAll, false);
+  return (before ? [before] : state.selection.ranges).some((r) => r.from <= to && r.to >= from);
 }
 
 function build(view: EditorView): DecorationSet {

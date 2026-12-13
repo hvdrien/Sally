@@ -2,6 +2,7 @@
 // and the page glides up under it.
 
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { inPlace } from "./select";
 
 const ANCHOR = 0.45; // where the caret sits, as a fraction of the window height
 
@@ -64,7 +65,7 @@ export function centerCaret(view: EditorView, smooth = true) {
   });
 }
 
-/** Recenters after typing and keyboard moves; mouse clicks never move the page. */
+/** Recenters after typing and keyboard moves; mouse clicks and Ctrl+A never move the page. */
 export function typewriter(enabled: () => boolean) {
   return [
     ViewPlugin.fromClass(
@@ -72,7 +73,7 @@ export function typewriter(enabled: () => boolean) {
         update(u: ViewUpdate) {
           if (!enabled()) return;
           if (!(u.docChanged || u.selectionSet)) return;
-          if (u.transactions.some((t) => t.isUserEvent("select.pointer"))) return;
+          if (u.transactions.some((t) => t.isUserEvent("select.pointer") || t.annotation(inPlace))) return;
           centerCaret(u.view);
         }
       },

@@ -44,6 +44,7 @@ import { typography } from "./typography";
 import { cjkFonts, locale, t, translatePage } from "./i18n";
 import { formatOf, toDocx, toPlainText } from "./export";
 import { closeSearch, openFind, openReplace, searchExtension, searchPanelOpen } from "./search";
+import { selectAll } from "./select";
 
 const win = getCurrentWindow();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -115,6 +116,7 @@ function extensions() {
     typography,
     searchExtension,
     appKeys,
+    selectAll,
     keymap.of([...historyKeymap, ...defaultKeymap]),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) {

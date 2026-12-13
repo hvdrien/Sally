@@ -2,6 +2,11 @@
 
 Each version, newest first. The release notes on GitHub are made from this file.
 
+## Unreleased
+
+### Changed
+- **Ctrl+A in two steps**: once for the paragraph, again for the whole text. The page stays still, and Esc puts the cursor back where it was.
+
 ## 1.1.0
 
 A quieter page: the interface only shows up where you need it, and moving through chapters gets easier.

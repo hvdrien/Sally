@@ -36,6 +36,7 @@ Tout est dans la **[dernière version](../../releases/latest)**. Une fois instal
 | **Ctrl+E** | Exporter : Word (.docx), texte brut (.txt) ou Markdown (.md), au choix dans la fenêtre d'enregistrement |
 | **Ctrl+F** / **Ctrl+H** | Rechercher et remplacer (Échap pour fermer) |
 | **Ctrl+Page↑** / **Ctrl+Page↓** | Chapitre précédent / suivant |
+| **Ctrl+A** | Sélectionner le paragraphe ; encore une fois, tout le texte |
 | **Ctrl+I** | Italique |
 | **Ctrl+=** / **Ctrl+−** / **Ctrl+0** | Taille du texte |
 | **Ctrl+L** | Largeur : étroit, moyen, large |

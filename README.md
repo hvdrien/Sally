@@ -50,6 +50,7 @@ All in the **[latest release](../../releases/latest)**. Once installed, Sally up
 | **Ctrl+E** | Export: Word (.docx), plain text (.txt) or Markdown (.md), picked in the save dialog |
 | **Ctrl+F** / **Ctrl+H** | Find and replace (Esc to close) |
 | **Ctrl+Page Up** / **Ctrl+Page Down** | Previous / next chapter |
+| **Ctrl+A** | Select the paragraph; again, the whole text |
 | **Ctrl+I** | Italic |
 | **Ctrl+=** / **Ctrl+−** / **Ctrl+0** | Text size |
 | **Ctrl+L** | Width: narrow, medium, wide |
