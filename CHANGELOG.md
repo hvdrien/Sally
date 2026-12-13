@@ -2,7 +2,9 @@
 
 Each version, newest first. The release notes on GitHub are made from this file.
 
-## Unreleased
+## 1.2.0
+
+A new face for Sally, a smarter Ctrl+A, and a safer goodbye: closing can no longer lose your text.
 
 ### Changed
 - **Ctrl+A in two steps**: once for the paragraph, again for the whole text. The page stays still, and Esc puts the cursor back where it was.
